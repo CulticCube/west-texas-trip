@@ -1602,6 +1602,7 @@ function setStatus(msg) {
 
 let lastSyncTime = 0;
 let isSyncing = false;
+let isFlushingQueue = false;
 
 async function sendToSheet(payload) {
   const res = await fetch(SCRIPT_URL, {
@@ -1615,28 +1616,34 @@ async function sendToSheet(payload) {
 
 async function flushOfflineQueue() {
   if (!SCRIPT_URL || SCRIPT_URL.startsWith('PASTE_')) return true;
-  const queue = getPendingQueue();
-  if (!queue.length) return true;
+  if (isFlushingQueue) return false;
+  if (!getPendingQueue().length) return true;
 
-  setStatus(`Uploading ${queue.length} offline item${queue.length > 1 ? 's' : ''}…`);
-  while (queue.length > 0) {
-    try {
-      await sendToSheet(queue[0]);
-      queue.shift();
-      savePendingQueue(queue);
-    } catch (_) {
-      setStatus(`Offline — ${queue.length} pending upload`);
-      return false;
+  isFlushingQueue = true;
+  try {
+    while (true) {
+      const queue = getPendingQueue();
+      if (!queue.length) return true;
+      setStatus(`Uploading ${queue.length} offline item${queue.length > 1 ? 's' : ''}…`);
+      try {
+        await sendToSheet(queue[0]);
+        const latest = getPendingQueue();
+        latest.shift();
+        savePendingQueue(latest);
+      } catch (_) {
+        setStatus(`Offline — ${queue.length} pending upload`);
+        return false;
+      }
     }
+  } finally {
+    isFlushingQueue = false;
   }
-  return true;
 }
 
 async function postFamilyAction(payload) {
   if (!SCRIPT_URL || SCRIPT_URL.startsWith('PASTE_')) return { ok: false, offline: true };
-  // If earlier items are waiting, append to preserve order and try flushing
   const existing = getPendingQueue();
-  if (existing.length > 0) {
+  if (existing.length > 0 || isFlushingQueue) {
     existing.push(payload);
     savePendingQueue(existing);
     await flushOfflineQueue();
@@ -2267,8 +2274,10 @@ suggestModal.addEventListener('click', e => { if (e.target.id === 'suggestModal'
 document.getElementById('suggestForm').addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(e.target);
+  const sugId = 'sug-' + Date.now();
   const payload = {
     action: 'addSuggestion',
+    id: sugId,
     title: fd.get('title'),
     town: fd.get('town'),
     category: fd.get('category'),
@@ -2276,7 +2285,7 @@ document.getElementById('suggestForm').addEventListener('submit', async e => {
     details: fd.get('details'),
     suggestedBy: getActiveUser()
   };
-  familyState.suggestions.push({ id: 'sug-local-' + Date.now(), ...payload, timestamp: new Date().toISOString() });
+  familyState.suggestions.push({ ...payload, timestamp: new Date().toISOString() });
   saveLocalCache();
   e.target.reset();
   suggestModal.classList.remove('open');
@@ -2409,7 +2418,7 @@ function renderLeaderboards() {
 
 // --- License Plates ---
 function renderPlatesGame() {
-  const date = getGameDate(), me = getActiveUser();
+  const date = getGameDate();
   const todayPlates = getGameLog().filter(e => String(e.date).slice(0, 10) === date && e.game === 'plates');
   const knownNames = new Set(PLATE_LIST.map(p => p.name));
   const customPlates = [];
@@ -2421,7 +2430,7 @@ function renderPlatesGame() {
   });
   const allPlates = [...customPlates, ...PLATE_LIST];
 
-  document.getElementById('plateGrid').innerHTML = allPlates.map((p, idx) => {
+  document.getElementById('plateGrid').innerHTML = allPlates.map(p => {
     const claim = todayPlates.find(e => e.item === p.name);
     const label = claim ? `${claim.person} (+${p.pts})` : `${p.pts} pt${p.pts === 1 ? '' : 's'}`;
     return `
@@ -2506,10 +2515,18 @@ async function claimAlphaLetter(letter) {
   }
   const itemKey = activeRound === 1 && existing && existing.item === letter ? letter : `R${activeRound}:${letter}`;
   const isFinal = !existing && Object.keys(currentMap).length === 25;
-  await logGameEntry('alpha', itemKey, 1, `Round ${activeRound}`, true);
+  const p1 = logGameEntry('alpha', itemKey, 1, `Round ${activeRound}`, true);
   if (isFinal) {
-    await logGameEntry('alpha_bonus', `Round ${activeRound} Cleared`, 5, 'Completed A–Z!', false);
+    const date = getGameDate();
+    getGameLog().push({ date, game: 'alpha_bonus', item: `Round ${activeRound} Cleared`, person: me, points: 5, note: 'Completed A–Z!', timestamp: new Date().toISOString() });
+    saveLocalCache();
+    renderGamesTab();
+    renderDiaryTab();
     alert(`🎉 ${me} cleared Alphabet Round ${activeRound} (+5 bonus pts)! Round ${activeRound + 1} is now open for everyone!`);
+    await p1;
+    await postFamilyAction({ action: 'logGame', date, game: 'alpha_bonus', item: `Round ${activeRound} Cleared`, person: me, points: 5, note: 'Completed A–Z!', toggle: false });
+  } else {
+    await p1;
   }
 }
 
@@ -2571,8 +2588,9 @@ function hasFiveInARow(s) {
 async function completeBingoRound() {
   const { activeRound } = getBingoStateForToday();
   const me = getActiveUser();
-  await logGameEntry('bingo', `Bingo Round ${activeRound}`, 5, '5 in a row!', false);
+  const p = logGameEntry('bingo', `Bingo Round ${activeRound}`, 5, '5 in a row!', false);
   alert(`🏆 BINGO! +5 pts for ${me}! Starting Round ${activeRound + 1} with a fresh board for everyone!`);
+  await p;
 }
 
 function toggleBingoTile(idx) {
@@ -2615,13 +2633,14 @@ function getAllTriviaLogsForQ(qId) {
 }
 
 async function submitTriviaAnswer(deckKey, qIdx, optIdx) {
+  if (quizmasterMode) return;
   const deck = TRIVIA_DECKS[deckKey];
   if (!deck) return;
   const q = deck.questions[qIdx];
   const chosen = q.options[optIdx];
   const me = getActiveUser();
   const allForQ = getAllTriviaLogsForQ(q.id);
-  if (allForQ.some(e => e.person === me)) return; // Already locked for this player
+  if (allForQ.some(e => e.person === me)) return;
 
   const attemptKey = getTriviaKey(me, q.id);
   const state = triviaLocalAttempts[attemptKey] || { wrongOpts: [] };
@@ -2636,16 +2655,18 @@ async function submitTriviaAnswer(deckKey, qIdx, optIdx) {
     if (gotFirstBonus) pts += 1;
 
     const note = `${isFirstTry ? '1st try' : '2nd try'}${q.isDouble ? ' · Daily Double' : ''}${gotFirstBonus ? ' · ⚡ First-to-Solve!' : ''}`;
-    await logGameEntry('trivia', q.id, pts, note, false);
+    const p = logGameEntry('trivia', q.id, pts, note, false);
     alert(`✓ Correct! +${pts} pt${pts === 1 ? '' : 's'} for ${me}${gotFirstBonus ? ' (includes +1 ⚡ First-to-Solve bonus!)' : ''}`);
+    await p;
   } else {
     state.wrongOpts.push(chosen);
     triviaLocalAttempts[attemptKey] = state;
     saveTriviaLocalAttempts();
 
     if (state.wrongOpts.length >= 2) {
-      await logGameEntry('trivia', q.id, 0, 'Missed (0 pts)', false);
+      const p = logGameEntry('trivia', q.id, 0, 'Missed (0 pts)', false);
       alert(`Out of tries! The correct answer was: ${q.answer}`);
+      await p;
     } else {
       renderTriviaGame();
       alert(`Not quite! ${chosen} is crossed off — 1 try left for ${q.isDouble ? '+2 pts' : '+1 pt'}.`);
@@ -2676,7 +2697,7 @@ function renderTriviaGame() {
 
   document.getElementById('triviaModeBanner').innerHTML = `
     <strong>${escHTML(deck.label)}</strong>
-    <span class="mono">${quizmasterMode ? '🎙 Quizmaster Mode ON (spoilers hidden)' : `${escHTML(me)}: ${myCompleted}/${deck.questions.length} done · ${myDeckPts} pts in this deck`}</span>
+    <span class="mono">${quizmasterMode ? '🎙 Quizmaster Mode ON (spoilers hidden · answers locked)' : `${escHTML(me)}: ${myCompleted}/${deck.questions.length} done · ${myDeckPts} pts in this deck`}</span>
   `;
 
   document.getElementById('triviaContainer').innerHTML = deck.questions.map((q, qIdx) => {
@@ -2698,7 +2719,7 @@ function renderTriviaGame() {
       const wasWrong = attemptState.wrongOpts.includes(opt);
       const isRightAnswer = opt === q.answer;
       let cls = 'btn trivia-option';
-      let disabled = '';
+      let disabled = quizmasterMode ? 'disabled' : '';
       if (showResultToMe) {
         if (isRightAnswer) cls += ' correct';
         else if (wasWrong) cls += ' wrong';
@@ -2764,6 +2785,16 @@ document.getElementById('addCustomPlateBtn').addEventListener('click', () => {
   const inp = document.getElementById('customPlateInput');
   const val = inp.value.trim();
   if (!val) return;
+  const date = getGameDate();
+  const exists = getGameLog().find(e =>
+    String(e.date).slice(0, 10) === date &&
+    e.game === 'plates' &&
+    String(e.item).toLowerCase() === val.toLowerCase()
+  );
+  if (exists) {
+    alert(`${exists.item} was already claimed today by ${exists.person}.`);
+    return;
+  }
   inp.value = '';
   logGameEntry('plates', val, 3, 'International / Other', false);
 });
@@ -2903,7 +2934,6 @@ async function saveDiaryEntry(entryObj) {
       entry: existing.entry,
       photoLink: existing.photoLink
     });
-    // Backwards-compatible fallback if Code.gs hasn't added updateDiary yet
     if (res && res.ok === false && res.error === 'Unknown action') {
       await postFamilyAction({ action: 'deleteDiary', id: existing.id });
       const added = await postFamilyAction({ action: 'addDiary', ...existing });
@@ -2986,7 +3016,10 @@ function renderDiaryTab() {
   });
 
   container.innerHTML = Object.entries(byDate).map(([dateStr, dayItems]) => {
-    const niceDate = new Date(dateStr + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const dt = new Date(dateStr + 'T12:00:00');
+    const niceDate = isNaN(dt.getTime())
+      ? dateStr
+      : dt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     const recap = getDailyGameRecapText(dateStr);
 
     return `
