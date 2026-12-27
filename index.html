@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trans-Pecos Field Guide · Fort Davis Winter Trip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root[data-theme="light"] {
+      --bg: #f4efe6;
+      --surface: #fbf8f2;
+      --surface-alt: #ebe3d5;
+      --text: #22201d;
+      --muted: #665e53;
+      --border: #d5c9b8;
+      --accent: #9c4a32;
+      --accent-soft: rgba(156, 74, 50, 0.12);
+      --slate: #435763;
+      --shadow: 0 2px 10px rgba(34, 32, 29, 0.06);
+    }
+    :root[data-theme="dark"] {
+      --bg: #141920;
+      --surface: #1b222c;
+      --surface-alt: #232c39;
+      --text: #ece7df;
+      --muted: #9aa3ae;
+      --border: #2f3a4a;
+      --accent: #d9825b;
+      --accent-soft: rgba(217, 130, 91, 0.16);
+      --slate: #8fb0c4;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    h1, h2, h3 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-weight: 600;
+      margin: 0;
+    }
+    .mono {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+    }
+    header {
+      padding: 1.15rem 1.25rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    header h1 { font-size: 1.55rem; letter-spacing: -0.02em; }
+    .header-sub { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
+    .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    button, select, input, textarea { font: inherit; color: inherit; }
+    .btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.38rem 0.72rem;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-accent:hover { opacity: 0.92; background: var(--accent); }
+    .family-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 1.25rem;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .family-bar select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.28rem 0.55rem;
+    }
+    nav.tabs {
+      display: flex;
+      overflow-x: auto;
+      gap: 0.25rem;
+      padding: 0.5rem 1.25rem 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    nav.tabs button {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    nav.tabs button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 1.25rem; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    .controls-row input, .controls-row select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.42rem 0.68rem;
+      font-size: 0.86rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .badge {
+      display: inline-block;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      padding: 0.16rem 0.45rem;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      color: var(--slate);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .card p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+    .card code {
+      font-family: 'IBM Plex Mono', monospace;
+      background: var(--surface-alt);
+      padding: 0.08rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+    .star-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.25rem;
+    }
+    .star-chip {
+      font-size: 0.72rem;
+      padding: 0.1rem 0.42rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .notes-box {
+      margin-top: 0.4rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+    }
+    .note-item {
+      font-size: 0.81rem;
+      padding: 0.35rem 0.5rem;
+      background: var(--surface-alt);
+      border-radius: 6px;
+      margin-bottom: 0.3rem;
+    }
+    .note-form { display: flex; gap: 0.35rem; margin-top: 0.35rem; }
+    .note-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.3rem 0.5rem;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    #tripMap {
+      height: 520px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+    .map-layers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-size: 0.83rem;
+    }
+    .map-layers label { display: inline-flex; align-items: center; gap: 0.28rem; cursor: pointer; }
+    .story-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+      margin-bottom: 0.9rem;
+      box-shadow: var(--shadow);
+    }
+    .story-card h3 { margin-bottom: 0.25rem; font-size: 1.2rem; }
+    .story-card p { font-size: 0.92rem; margin: 0.5rem 0 0; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      width: min(460px, 96vw);
+      display: grid;
+      gap: 0.65rem;
+    }
+    .modal-card input, .modal-card textarea, .modal-card select {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.88rem;
+    }
+    a.map-link { color: var(--accent); text-decoration: none; font-size: 0.82rem; font-weight: 500; }
+    a.map-link:hover { text-decoration: underline; }
+    .card-footer {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding-top: 0.4rem;
+    }
+    /* CAR GAMES */
+    .game-subnav { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .game-subnav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .game-section { display: none; }
+    .game-section.active { display: block; }
+    .leaderboard-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .leaderboard-row:last-child { border-bottom: none; }
+    .plate-grid, .alpha-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 0.45rem;
+    }
+    .game-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.45rem 0.5rem;
+      font-size: 0.8rem;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .game-chip:hover { background: var(--surface-alt); }
+    .game-chip.claimed { background: var(--accent-soft); border-color: var(--accent); }
+    .game-chip .chip-meta { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; color: var(--muted); }
+    .bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; margin-top: 0.5rem; }
+    .bingo-cell {
+      aspect-ratio: 1 / 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.3rem;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .bingo-cell.marked { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .trivia-option { display: block; width: 100%; text-align: left; margin-top: 0.4rem; }
+    /* TRIP DIARY */
+    .diary-day-group { margin-bottom: 1.5rem; }
+    .diary-day-header {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.25rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+      margin-bottom: 0.75rem;
+    }
+    .diary-entry {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1.05rem;
+      margin-bottom: 0.65rem;
+      box-shadow: var(--shadow);
+    }
+    .diary-entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+    .diary-entry p { margin: 0.35rem 0 0; font-size: 0.9rem; white-space: pre-wrap; }
+    .diary-delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0.15rem 0.35rem;
+    }
+    .diary-delete-btn:hover { color: var(--accent); }
+    @media (max-width: 600px) {
+      #tripMap { height: 400px; }
+      .plate-grid, .alpha-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+      .bingo-cell { font-size: 0.62rem; padding: 0.2rem; }
+    }
+    @media print {
+      header, .family-bar, nav.tabs, .controls-row, .diary-delete-btn, #openDiaryBtn { display: none !important; }
+      body { background: #fff; color: #000; }
+      .diary-entry { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Trans-Pecos Field Guide</h1>
+    <div class="header-sub mono">Fort Davis Hub · Dec 27, 2026 – Jan 1, 2027 · Burnet Caravan</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="themeToggle" type="button">☾ Dark Mode</button>
+    <button class="btn btn-accent" id="openSuggestBtn" type="button">+ Suggest a Spot</button>
+  </div>
+</header>
+
+<div class="family-bar">
+  <label for="familyUser"><strong>Viewing as:</strong></label>
+  <select id="familyUser">
+    <option value="Louise">Louise</option>
+    <option value="Jerry">Jerry</option>
+    <option value="Anne">Anne</option>
+    <option value="Josh">Josh</option>
+    <option value="Esther">Esther</option>
+    <option value="Laura">Laura</option>
+    <option value="John">John</option>
+    <option value="James">James</option>
+    <option value="Julian">Julian</option>
+  </select>
+  <button class="btn" id="refreshSyncBtn" type="button">↻ Sync</button>
+  <span id="syncStatus" class="mono" style="color:var(--muted);">Offline cache ready</span>
+</div>
+
+<nav class="tabs" id="mainTabs">
+  <button data-tab="explore" class="active">Explore</button>
+  <button data-tab="map">Map & Route</button>
+  <button data-tab="events">Winter Events</button>
+  <button data-tab="stories">Passenger Reader</button>
+  <button data-tab="games">Car Games</button>
+  <button data-tab="diary">Trip Diary</button>
+  <button data-tab="route">Burnet → Fort Davis</button>
+  <button data-tab="services">Services & Essentials</button>
+  <button data-tab="shortlist">Family Shortlist</button>
+</nav>
+
+<main>
+  <!-- EXPLORE -->
+  <section id="tab-explore" class="panel active">
+    <div class="controls-row">
+      <input type="text" id="searchInput" placeholder="Search places, towns, food…" style="flex:1; min-width:200px;" />
+      <select id="categoryFilter">
+        <option value="ALL">All Categories</option>
+        <option value="Home Base">Home Base</option>
+        <option value="Astronomy">Astronomy</option>
+        <option value="Hiking & Nature">Hiking & Nature</option>
+        <option value="History & Culture">History & Culture</option>
+        <option value="Food & Drink">Food & Drink</option>
+        <option value="Quirky / Atlas Obscura">Quirky / Atlas Obscura</option>
+      </select>
+    </div>
+    <div class="grid" id="exploreGrid"></div>
+  </section>
+
+  <!-- MAP -->
+  <section id="tab-map" class="panel">
+    <div class="map-layers">
+      <button class="btn btn-accent" type="button" id="gpsToggleBtn">📍 Track My Location</button>
+      <label><input type="checkbox" class="layer-toggle" value="Home Base" checked> Home Base</label>
+      <label><input type="checkbox" class="layer-toggle" value="Astronomy" checked> Astronomy</label>
+      <label><input type="checkbox" class="layer-toggle" value="Hiking & Nature" checked> Hiking</label>
+      <label><input type="checkbox" class="layer-toggle" value="History & Culture" checked> History</label>
+      <label><input type="checkbox" class="layer-toggle" value="Food & Drink" checked> Food</label>
+      <label><input type="checkbox" class="layer-toggle" value="Quirky / Atlas Obscura" checked> Oddities</label>
+      <label><input type="checkbox" class="layer-toggle" value="Services" checked> Services</label>
+    </div>
+    <div class="controls-row">
+      <select id="routeFrom"></select>
+      <span class="mono">→</span>
+      <select id="routeTo"></select>
+      <button class="btn" type="button" id="calcRouteBtn">Calculate Distance</button>
+      <span id="routeResult" class="mono" style="color:var(--muted);"></span>
+    </div>
+    <div id="tripMap"></div>
+  </section>
+
+  <!-- EVENTS -->
+  <section id="tab-events" class="panel">
+    <div class="story-card">
+      <h3>McDonald Observatory Star Party</h3>
+      <div class="mono" style="color:var(--muted);">Rebecca Gale Visitors Center · TX-118 (~17 mi NW of Fort Davis)</div>
+      <p>Evening constellation tour in the outdoor amphitheater followed by telescope viewing. Temperatures at ~6,700 ft drop sharply after sunset—pack heavy winter layers, hats, and gloves. Two-car flexibility lets Anne, Josh, and Esther head back early if needed.</p>
+      <div class="card-footer">
+        <a class="map-link" href="https://mcdonaldobservatory.org/visitors/programs/star-parties" target="_blank" rel="noopener">Official Star Party Info →</a>
+        <a class="map-link" href="https://www.google.com/maps/dir/?api=1&destination=30.6797,-104.0247" target="_blank" rel="noopener">Google Maps Directions →</a>
+      </div>
+    </div>
+    <div class="story-card">
+      <h3>Marfa Lights Viewing Area</h3>
+      <div class="mono" style="color:var(--muted);">US-90, ~9 mi east of Marfa · Open nightly</div>
+      <p>Bring a thermos and binoculars for an easy post-dinner stop after sunset. Best paired with an afternoon visit to Marfa before heading back north to Fort Davis.</p>
+    </div>
+    <div class="story-card">
+      <h3>New Year's Week Operating Hours Note</h3>
+      <div class="mono" style="color:var(--muted);">Dec 27 – Jan 1</div>
+      <p>Small-town West Texas restaurants and galleries run tight schedules—especially Mondays, Tuesdays, and New Year's Eve/Day. Confirm daily hours before driving out to Marfa or Alpine.</p>
+    </div>
+  </section>
+
+  <!-- STORIES -->
+  <section id="tab-stories" class="panel">
+    <div id="storiesGrid"></div>
+  </section>
+
+  <!-- CAR GAMES -->
+  <section id="tab-games" class="panel">
+    <div class="controls-row" style="justify-content:space-between;">
+      <div>
+        <label for="gameDateInput" class="mono" style="color:var(--muted);">Game Day:</label>
+        <input type="date" id="gameDateInput" />
+      </div>
+      <div class="mono" style="color:var(--muted);">Scores reset daily · Trip Overall sums every day</div>
+    </div>
+
+    <div class="grid" style="margin-bottom:1.1rem;">
+      <div class="card">
+        <h3>Today's Scoreboard</h3>
+        <div id="dailyLeaderboard" style="margin-top:0.35rem;"></div>
+      </div>
+      <div class="card">
+        <h3>Trip Overall Leaderboard</h3>
+        <div id="overallLeaderboard" style="margin-top:0.35rem;"></div>
+      </div>
+    </div>
+
+    <div class="game-subnav" id="gameSubnav">
+      <button class="btn active" data-game="plates" type="button">License Plates</button>
+      <button class="btn" data-game="wildlife" type="button">Wildlife Scavenger</button>
+      <button class="btn" data-game="alpha" type="button">Alphabet Race</button>
+      <button class="btn" data-game="bingo" type="button">Road-Trip Bingo</button>
+      <button class="btn" data-game="trivia" type="button">West Texas Trivia</button>
+    </div>
+
+    <div id="game-plates" class="game-section active">
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+        <strong>1 pt:</strong> Continental U.S. out-of-state ·
+        <strong>2 pts:</strong> Alaska, Hawaii, Canada, Mexico ·
+        <strong>3 pts:</strong> International / Other
+      </p>
+      <div class="controls-row">
+        <input type="text" id="customPlateInput" placeholder="Log a 3-pt international/other plate (e.g., Germany, Diplomatic)" style="flex:1; min-width:220px;" />
+        <button class="btn btn-accent" type="button" id="addCustomPlateBtn">+ Add 3 pt</button>
+      </div>
+      <div class="plate-grid" id="plateGrid"></div>
+    </div>
+
+    <div id="game-wildlife" class="game-section">
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Tap anything spotted from the road to claim points for the day.</p>
+      <div class="grid" id="wildlifeGrid"></div>
+    </div>
+
+    <div id="game-alpha" class="game-section">
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Claim letters A–Z spotted on road signs, billboards, or marquees (no license plates). <strong>1 pt per letter</strong>.</p>
+      <div class="alpha-grid" id="alphaGrid"></div>
+    </div>
+
+    <div id="game-bingo" class="game-section">
+      <div class="controls-row" style="justify-content:space-between;">
+        <span style="font-size:0.86rem; color:var(--muted);">First to 5 in a row claims a Bingo bonus (+5 pts).</span>
+        <button class="btn btn-accent" type="button" id="claimBingoBtn">★ Claim Bingo (+5 pts)</button>
+      </div>
+      <div class="bingo-grid" id="bingoGrid"></div>
+    </div>
+
+    <div id="game-trivia" class="game-section">
+      <div id="triviaContainer"></div>
+    </div>
+  </section>
+
+  <!-- TRIP DIARY -->
+  <section id="tab-diary" class="panel">
+    <div class="controls-row" style="justify-content:space-between;">
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+        <button class="btn btn-accent" type="button" id="openDiaryBtn">+ Add Diary Entry</button>
+        <button class="btn" type="button" id="smartCheckInBtn">📍 Smart Check-In (GPS)</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+        <button class="btn" type="button" id="copyDiaryBtn">Copy Diary Text</button>
+        <button class="btn" type="button" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+    <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+      A shared family journal. Tap <strong>+ Log to Diary</strong> on any place card, or add spontaneous stops and Google Photos links here.
+    </p>
+    <div id="diaryTimeline"></div>
+  </section>
+
+  <!-- ROUTE -->
+  <section id="tab-route" class="panel">
+    <div class="grid" id="routeGrid"></div>
+  </section>
+
+  <!-- SERVICES -->
+  <section id="tab-services" class="panel">
+    <div class="grid" id="servicesGrid"></div>
+  </section>
+
+  <!-- SHORTLIST -->
+  <section id="tab-shortlist" class="panel">
+    <p style="color:var(--muted); font-size:0.9rem; margin-top:0;">Every place and story starred by at least one family member, sorted by total stars.</p>
+    <div class="grid" id="shortlistGrid"></div>
+  </section>
+</main>
+
+<!-- SUGGEST MODAL -->
+<div id="suggestModal" class="modal-backdrop">
+  <form id="suggestForm" class="modal-card">
+    <h3>Suggest a Spot</h3>
+    <input name="title" placeholder="Place or activity name" required />
+    <input name="town" placeholder="Town / area (e.g., Marfa, Alpine, Fort Davis)" required />
+    <select name="category">
+      <option value="Hiking & Nature">Hiking & Nature</option>
+      <option value="History & Culture">History & Culture</option>
+      <option value="Food & Drink">Food & Drink</option>
+      <option value="Quirky / Atlas Obscura">Quirky / Atlas Obscura</option>
+      <option value="Astronomy">Astronomy</option>
+    </select>
+    <input name="link" placeholder="Optional website or Google Maps link" />
+    <textarea name="details" rows="3" placeholder="Why we should check it out"></textarea>
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <button class="btn" type="button" id="closeSuggestBtn">Cancel</button>
+      <button class="btn btn-accent" type="submit">Add to Guide</button>
+    </div>
+  </form>
+</div>
+
+<!-- DIARY ENTRY MODAL -->
+<div id="diaryModal" class="modal-backdrop">
+  <form id="diaryForm" class="modal-card">
+    <h3>Add Trip Diary Entry</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+      <input type="date" name="date" id="diaryDateInput" required />
+      <input type="time" name="time" id="diaryTimeInput" />
+    </div>
+    <input type="text" name="title" id="diaryTitleInput" placeholder="Stop or moment title" required />
+    <input type="text" name="location" id="diaryLocationInput" placeholder="Location (e.g., Fort Davis, TX)" />
+    <textarea name="entry" id="diaryTextInput" rows="4" placeholder="What happened? Who said something funny? What did we see?" required></textarea>
+    <input type="url" name="photoLink" id="diaryPhotoInput" placeholder="Optional Google Photos link" />
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <button class="btn" type="button" id="closeDiaryBtn">Cancel</button>
+      <button class="btn btn-accent" type="submit">Save Entry</button>
+    </div>
+  </form>
+</div>
+
+<script>
+// === 1. PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW ===
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyk8Ha03fkLBCziwsgu2lNa96h5YNGFnamcA2chrKKVU19hKSME9e7NQrR7HmSPXIU5mQ/exec';
+
+const FAMILY_MEMBERS = ['Louise', 'Jerry', 'Anne', 'Josh', 'Esther', 'Laura', 'John', 'James', 'Julian'];
+const STORAGE_KEYS = { USER: 'wtx_active_person', CACHE: 'wtx_family_sync_cache', THEME: 'wtx_theme' };
+
+// === 2. CURATED PLACES ===
+const BASE_PLACES = [
+  {
+    id: 'ama-apas-home',
+    title: "Ama & Apa's Home (Home Base)",
+    town: 'Fort Davis, TX',
+    dist: '0 mi · Base',
+    category: 'Home Base',
+    lat: 30.5887,
+    lng: -103.8906,
+    details: `
+      <strong>205 Garrison St, Fort Davis, TX 79734</strong> (4 BR / 2 BA · 3 blocks from Fort Davis NHS, walking distance to downtown).<br/><br/>
+      <strong>Check-in:</strong> Sun, Dec 27, 2026 at 4:00 PM<br/>
+      <strong>Check-out:</strong> Fri, Jan 1, 2027 at 11:00 AM<br/><br/>
+      <strong>Directions:</strong> Once on Main Street (State St), drive past the Fort and turn east onto Garrison St. Drive one block to the beige home on the corner.<br/><br/>
+      <strong>Access Codes:</strong><br/>
+      • Front gate lockbox: <code>1601</code> (key to fence—unlock gate & drive onto property)<br/>
+      • House door combination lock: <code>3899</code><br/><br/>
+      <strong>Host Contact:</strong> John Granado (Johnny) · <a class="map-link" href="tel:2819394948">281-939-4948</a>
+    `
+  },
+  {
+    id: 'mcdonald-star-party',
+    title: 'McDonald Observatory & Star Party',
+    town: 'Fort Davis, TX',
+    dist: '17 mi NW',
+    category: 'Astronomy',
+    lat: 30.6797,
+    lng: -104.0247,
+    details: 'Rebecca Gale Visitors Center, solar viewing, Hobby-Eberly Telescope tours, and evening Star Parties. Bundle up in heavy winter layers.'
+  },
+  {
+    id: 'fort-davis-nhs',
+    title: 'Fort Davis National Historic Site',
+    town: 'Fort Davis, TX',
+    dist: '1 mi',
+    category: 'History & Culture',
+    lat: 30.5949,
+    lng: -103.8902,
+    details: 'Restored frontier military post (1854–1891). Flat parade ground and exhibits work well for strollers and grandparents; hillside overlook trail for James & Julian.'
+  },
+  {
+    id: 'dmsp',
+    title: 'Davis Mountains State Park',
+    town: 'Fort Davis, TX',
+    dist: '4 mi NW',
+    category: 'Hiking & Nature',
+    lat: 30.5960,
+    lng: -103.9355,
+    details: 'Skyline Drive overlooks straight from the minivan, relaxed bird blind, plus Indian Lodge / CCC Trail and Keesey Canyon hikes.'
+  },
+  {
+    id: 'balmorhea',
+    title: 'Balmorhea State Park',
+    town: 'Toyahvale, TX',
+    dist: '38 mi N',
+    category: 'Hiking & Nature',
+    lat: 30.9457,
+    lng: -103.7849,
+    details: '1.75-acre natural spring-fed pool holding ~72–76°F year-round. Scenic drive through Wild Rose Pass.'
+  },
+  {
+    id: 'prada-marfa',
+    title: 'Prada Marfa',
+    town: 'Valentine, TX',
+    dist: '61 mi W',
+    category: 'Quirky / Atlas Obscura',
+    lat: 30.6035,
+    lng: -104.5185,
+    details: 'Iconic desert art installation mimicking a designer boutique on US-90. Quick exterior photo stop; open 24 hours.'
+  },
+  {
+    id: 'marfa-lights',
+    title: 'Marfa Lights Viewing Area',
+    town: 'Marfa, TX',
+    dist: '31 mi S',
+    category: 'Quirky / Atlas Obscura',
+    lat: 30.2810,
+    lng: -103.8805,
+    details: 'Roadside viewing platform on US-90 east of Marfa for watching mysterious desert lights after sunset.'
+  },
+  {
+    id: 'rnr-smokehouse',
+    title: 'RNR Smokehouse',
+    town: 'Fort Davis, TX',
+    dist: 'In town',
+    category: 'Food & Drink',
+    lat: 30.5892,
+    lng: -103.8965,
+    details: 'Casual West Texas barbecue. Typically Tue–Wed 11–3, Fri–Sat 11–4 (closed Sun, Mon, Thu).'
+  },
+  {
+    id: 'lupitas-place',
+    title: "Lupita's Place",
+    town: 'Fort Davis, TX',
+    dist: 'In town',
+    category: 'Food & Drink',
+    lat: 30.5877,
+    lng: -103.8943,
+    details: 'Dependable family breakfast and lunch spot right on State Street.'
+  },
+  {
+    id: 'buffalo-bentleys',
+    title: "Buffalo Bentley's",
+    town: 'Fort Davis, TX',
+    dist: 'In town',
+    category: 'Food & Drink',
+    lat: 30.5880,
+    lng: -103.8945,
+    details: 'Relaxed sit-down family dinner option on State Street (closed Tue & Wed).'
+  },
+  {
+    id: 'sky-island',
+    title: 'Sky Island Taproom',
+    town: 'Fort Davis, TX',
+    dist: 'In town',
+    category: 'Food & Drink',
+    lat: 30.5885,
+    lng: -103.8950,
+    details: 'Local craft beer taproom right in Fort Davis.'
+  },
+  {
+    id: 'bordo-marfa',
+    title: 'Bordo: Fine Italian Goods',
+    town: 'Marfa, TX',
+    dist: '22 mi S',
+    category: 'Food & Drink',
+    lat: 30.3095,
+    lng: -104.0206,
+    details: 'Standout fresh Italian lunch stop in Marfa (typically Thu–Sun, 11 AM–3 PM).'
+  },
+  {
+    id: 'museum-big-bend',
+    title: 'Museum of the Big Bend',
+    town: 'Alpine, TX',
+    dist: '26 mi SE',
+    category: 'History & Culture',
+    lat: 30.3636,
+    lng: -103.6494,
+    details: 'Sul Ross State University campus museum covering Big Bend geology, ranching, and frontier history.'
+  },
+  {
+    id: 'big-bend-regional',
+    title: 'Big Bend Regional Medical Center (ER)',
+    town: 'Alpine, TX',
+    dist: '26 mi SE',
+    category: 'Services',
+    lat: 30.3578,
+    lng: -103.6798,
+    details: 'Nearest 24-hour Emergency Room (~30 min drive from Fort Davis).'
+  },
+  {
+    id: 'porters-alpine',
+    title: "Porter's Thriftway (Groceries)",
+    town: 'Alpine, TX',
+    dist: '26 mi SE',
+    category: 'Services',
+    lat: 30.3596,
+    lng: -103.6626,
+    details: 'Largest full-service grocery store in the immediate Fort Davis / Alpine / Marfa triangle.'
+  },
+  {
+    id: 'fort-davis-grocer',
+    title: 'Stone Village Market',
+    town: 'Fort Davis, TX',
+    dist: 'In town',
+    category: 'Services',
+    lat: 30.5889,
+    lng: -103.8952,
+    details: 'Convenient local market and deli right in Fort Davis for quick essentials.'
+  }
+];
+
+const ROUTE_STOPS = [
+  { id: 'route-burnet', title: 'Burnet Caravan Start', town: 'Burnet, TX', dist: 'Start', category: 'Route', details: 'Meetup point for the two-vehicle caravan heading west on US-290 / I-10.' },
+  { id: 'route-junction', title: 'Junction / South Llano River', town: 'Junction, TX', dist: '~105 mi west', category: 'Route', details: 'Good midpoint leg-stretch, fuel stop, and picnic break before the long I-10 stretch.' },
+  { id: 'route-sonora', title: 'Caverns of Sonora', town: 'Sonora, TX', dist: '~165 mi west', category: 'Route', details: 'World-class calcite cave formations just off I-10—great option if you want a memorable half-day detour.' },
+  { id: 'route-fort-stockton', title: 'Fort Stockton & Paisano Pete', town: 'Fort Stockton, TX', dist: '~295 mi west', category: 'Route', details: 'Last major fuel/grocery stop before turning south on TX-17/TX-118 toward the Davis Mountains.' }
+];
+
+const STORIES = [
+  { id: 'story-buffalo-soldiers', title: 'The Buffalo Soldiers & Fort Davis', meta: 'History · Read aloud arriving in Fort Davis', text: 'Between 1867 and 1885, Black cavalry and infantry regiments—the Ninth and Tenth Cavalry and 24th and 25th Infantry—rebuilt and garrisoned Fort Davis. They patrolled hundreds of miles of arid mountains protecting mail coaches and travelers along the San Antonio–El Paso Road.' },
+  { id: 'story-dark-skies', title: 'Why West Texas Stays So Dark', meta: 'Astronomy · Read aloud on TX-118 toward McDonald Observatory', text: 'Seven counties surrounding the Davis Mountains enforce strict outdoor lighting ordinances covering over 28,000 square miles—creating one of the largest dark-sky zones in North America so astronomers can detect faint light from distant galaxies.' },
+  { id: 'story-marfa-lights', title: 'The Marfa Lights', meta: 'Curiosities · Read aloud driving south on TX-17 to Marfa', text: 'First documented in the late 1800s by rancher Robert Reed Ellison, glowing orbs flickering above the Mitchell Flat horizon have drawn UFO enthusiasts and skeptics for over a century. Physicists studying the phenomenon attribute many sightings to atmospheric refraction bending distant highway headlights on US-67.' },
+  { id: 'story-sky-islands', title: 'Sky Islands & Relic Pines', meta: 'Flora · Read aloud climbing TX-118 into the Davis Mountains', text: 'The Davis Mountains are a "sky island"—an isolated highland surrounded by a sea of Chihuahuan Desert. During the last Ice Age, when the climate was cooler and wetter, ponderosa pines, alligator junipers, and gray oaks stretched across the lowlands. As the desert warmed and dried, the forests retreated upward. Today, trees and ferns stranded at ~5,000–8,000 feet are living relics separated from the nearest similar forests by miles of desert floor.' },
+  { id: 'story-montezuma-quail', title: 'Why Montezuma Quail Stay Invisible', meta: 'Fauna · Read aloud at Davis Mountains State Park', text: 'Birders come from across the country to spot the elusive Montezuma quail—often called the "fool quail" by early ranchers because of its bizarre defense strategy. Instead of flushing early, it freezes flat against the oak-leaf litter, relying on intricate harlequin face markings and spotted plumage to vanish until you are nearly standing on top of it. It feeds almost entirely by digging up underground tubers and bulbs with its oversized claws.' },
+  { id: 'story-chinati-silver', title: 'The Lost Apache Silver Mine of Chinati Peak', meta: 'Native Legend · Read aloud looking southwest toward the Chinati Mountains', text: 'Long before Anglo miners arrived in the Trans-Pecos, Lipan and Mescalero Apache bands moved through the rugged canyons of the Davis and Chinati mountains. A persistent regional legend—repeated by both Indigenous storytellers and later prospectors—tells of a rich vein of silver hidden near Chinati Peak and guarded by the mountain itself. Whenever outsiders got too close, sudden windstorms, rockslides, or vanished landmarks supposedly forced them to turn back empty-handed.' },
+  { id: 'story-coyote-tricks', title: "The Origin of the Desert & the Coyote's Tricks", meta: 'Indigenous Oral Tradition · Read aloud across the Pecos River / I-10 stretch', text: "Across the Southwest and Trans-Pecos, Apache and Comanche oral traditions treat the landscape not as empty wasteland, but as a living archive shaped by animal ancestors. In many Apache stories, Coyote (Ma'ii) is both trickster and world-shaper: clumsy, greedy, and clever all at once. Whether he is accidentally scattering the stars across the night sky in a messy hurry—explaining why constellations look disorderly—or stealing fire to warm the first people, his stories served as both wintertime entertainment and sharp reminders about humility and hubris." },
+  { id: 'story-camel-experiment', title: 'The Great Camel Experiment (Camp Verde to Fort Davis)', meta: 'History & Curiosities · Read aloud near Fort Stockton or approaching Fort Davis', text: 'In 1856, U.S. Secretary of War Jefferson Davis imported dozens of dromedary and Bactrian camels to haul supplies across the arid Texas frontier. The animals outperformed mules easily—carrying 600-pound loads and going days without water—and briefly visited Fort Davis during supply runs. The experiment ended with the Civil War, leaving a handful of stray camels roaming the Chihuahuan Desert for decades and inspiring rumors of ghostly "red camels" in the scrub.' },
+  { id: 'story-pronghorn', title: 'Pronghorn: Ghosts of the Cheetah', meta: 'Fauna · Read aloud along US-90 between Marfa and Alpine', text: 'Keep an eye on the grasslands south of Fort Davis for pronghorn (often called "antelope," though their closest living relatives are actually giraffes and okapis). They can sustain speeds over 55 mph—far faster than any modern predator in North America. Biologists believe they are an evolutionary echo of the extinct American cheetah, which hunted these plains until the end of the Ice Age. One quirk: despite their speed, pronghorn rarely jump fences, preferring to wiggle underneath the bottom wire.' },
+  { id: 'story-javelina', title: 'The Javelina Is Not a Pig', meta: 'Fauna · Read aloud around town or near Limpia Creek', text: 'If you spot a bristly, gray-brown animal trotting through a wash at dusk, it is probably a collared peccary—locally known as a javelina. Although they look like wild hogs, they belong to an entirely different family (Tayassuidae), have straight downward-pointing tusks instead of curved ones, and rely on a musky scent gland on their backs to keep the herd together in poor light.' },
+  { id: 'story-ocotillo', title: 'Ocotillo: Dead Sticks That Come Alive', meta: 'Flora · Read aloud driving west of Junction / Ozona', text: 'Those tall, spiky bunches of gray poles sticking out of the rocky slopes are ocotillo. For most of the winter they look completely dead, which is how they conserve water. Within 48 to 72 hours of a desert rainstorm, tiny green leaves burst along the entire length of each cane, and in spring the tips ignite with bright orange-red tubular flowers favored by migrating hummingbirds.' },
+  { id: 'story-giant-marfa', title: 'The 1955 Invasion of "Giant" Hollywood', meta: 'Culture & History · Read aloud driving into Marfa', text: 'In the summer of 1955, Marfa\'s population briefly exploded when Hollywood moved in to film Giant starring Rock Hudson, Elizabeth Taylor, and James Dean. The massive faux-Victorian mansion facade ("Reata") built on the flat ranchland outside town stood for decades as a wooden skeleton slowly battered by West Texas wind—turning an otherwise quiet cattle town into a mythologized film landmark long before minimalist art arrived in the 1970s.' },
+  { id: 'story-balmorhea-springs', title: "Balmorhea's Underground Ocean", meta: 'Geology & Curiosities · Read aloud on the drive north through Wild Rose Pass', text: 'The water surging out of San Solomon Springs at Balmorhea State Park—more than 15 million gallons a day—does not come from a local creek. It travels through a deep subterranean limestone aquifer fed by rainfall and snowmelt in the distant mountains, warming slightly underground before emerging at a steady ~72–76°F year-round. That constant temperature supports tiny, endangered fish like the Comanche Springs pupfish found almost nowhere else on Earth.' }
+];
+
+// === 3. STATE & SYNC ===
+let familyState = { stars: [], notes: [], suggestions: [], gameLog: [], diary: [], syncedAt: null };
+try {
+  const cached = localStorage.getItem(STORAGE_KEYS.CACHE);
+  if (cached) familyState = { ...familyState, ...JSON.parse(cached) };
+} catch (_) {}
+
+const userSelect = document.getElementById('familyUser');
+const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
+if (savedUser && FAMILY_MEMBERS.includes(savedUser)) userSelect.value = savedUser;
+
+function getActiveUser() { return userSelect.value; }
+function getAllPlaces() {
+  const suggs = (familyState.suggestions || []).map(s => ({
+    id: s.id,
+    title: s.title,
+    town: s.town || 'West Texas',
+    dist: 'Family Idea',
+    category: s.category || 'Quirky / Atlas Obscura',
+    details: `${s.details || ''} (Suggested by ${s.suggestedBy || 'Family'})`,
+    link: s.link || '',
+    isSuggestion: true
+  }));
+  return [...BASE_PLACES, ...suggs];
+}
+
+function setStatus(msg) { document.getElementById('syncStatus').textContent = msg; }
+
+async function fetchFamilyData() {
+  if (!SCRIPT_URL || SCRIPT_URL.startsWith('PASTE_')) {
+    setStatus('Add SCRIPT_URL for live sync');
+    renderAllViews();
+    return;
+  }
+  setStatus('Syncing…');
+  try {
+    const res = await fetch(SCRIPT_URL);
+    const data = await res.json();
+    familyState = { stars: [], notes: [], suggestions: [], gameLog: [], diary: [], ...data };
+    localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(familyState));
+    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    setStatus(`Synced at ${time}`);
+  } catch (_) {
+    setStatus('Offline — showing cached copy');
+  }
+  renderAllViews();
+}
+
+async function postFamilyAction(payload) {
+  if (!SCRIPT_URL || SCRIPT_URL.startsWith('PASTE_')) return;
+  await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+}
+
+function getStarsForPlace(placeId) {
+  return (familyState.stars || []).filter(s => String(s.placeId) === String(placeId)).map(s => s.person);
+}
+
+function getNotesForPlace(placeId) {
+  return (familyState.notes || []).filter(n => String(n.placeId) === String(placeId));
+}
+
+async function toggleStar(placeId) {
+  const person = getActiveUser();
+  const idx = familyState.stars.findIndex(s => String(s.placeId) === String(placeId) && s.person === person);
+  if (idx >= 0) familyState.stars.splice(idx, 1);
+  else familyState.stars.push({ placeId, person, timestamp: new Date().toISOString() });
+  localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(familyState));
+  renderAllViews();
+  try { await postFamilyAction({ action: 'toggleStar', placeId, person }); } catch (_) {}
+}
+
+async function addNote(placeId, text) {
+  const note = (text || '').trim();
+  if (!note) return;
+  const person = getActiveUser();
+  familyState.notes.push({ placeId, person, note, timestamp: new Date().toISOString() });
+  localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(familyState));
+  renderAllViews();
+  try { await postFamilyAction({ action: 'addNote', placeId, person, note }); } catch (_) {}
+}
+
+function renderCardHTML(p) {
+  const me = getActiveUser();
+  const stars = getStarsForPlace(p.id);
+  const iStarred = stars.includes(me);
+  const notes = getNotesForPlace(p.id);
+  const gmapsLink = p.lat && p.lng
+    ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`
+    : (p.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.title + ' ' + p.town)}`);
+
+  return `
+    <article class="card">
+      <div class="card-top">
+        <div>
+          <h3>${p.title}</h3>
+          <div class="mono" style="color:var(--muted);">${p.town} · ${p.dist || ''}</div>
+        </div>
+        <span class="badge ${p.isSuggestion ? 'badge-accent' : ''}">${p.category}</span>
+      </div>
+      <p>${p.details || ''}</p>
+      <div class="star-row">
+        <button class="btn" type="button" onclick="toggleStar('${p.id}')">${iStarred ? '★ Starred' : '☆ Star'} (${stars.length})</button>
+        ${stars.map(name => `<span class="star-chip">${name}</span>`).join('')}
+      </div>
+      <div class="notes-box">
+        ${notes.map(n => `<div class="note-item"><strong>${n.person}:</strong> ${n.note}</div>`).join('')}
+        <form class="note-form" onsubmit="event.preventDefault(); const inp=this.querySelector('input'); addNote('${p.id}', inp.value); inp.value='';">
+          <input type="text" placeholder="Add note as ${me}…" />
+          <button class="btn" type="submit">Post</button>
+        </form>
+      </div>
+      <div class="card-footer">
+        <a class="map-link" href="${gmapsLink}" target="_blank" rel="noopener">Open in Google Maps →</a>
+        <button class="btn" type="button" onclick="openDiaryForPlace('${p.id}')">+ Log to Diary</button>
+      </div>
+    </article>
+  `;
+}
+
+function renderStoryCardHTML(s) {
+  const me = getActiveUser();
+  const stars = getStarsForPlace(s.id);
+  const iStarred = stars.includes(me);
+  const notes = getNotesForPlace(s.id);
+
+  return `
+    <article class="story-card">
+      <h3>${s.title}</h3>
+      <div class="mono" style="color:var(--muted);">${s.meta}</div>
+      <p>${s.text}</p>
+      <div class="star-row" style="margin-top:0.65rem;">
+        <button class="btn" type="button" onclick="toggleStar('${s.id}')">${iStarred ? '★ Favorite' : '☆ Favorite'} (${stars.length})</button>
+        ${stars.map(name => `<span class="star-chip">${name}</span>`).join('')}
+      </div>
+      <div class="notes-box">
+        ${notes.map(n => `<div class="note-item"><strong>${n.person}:</strong> ${n.note}</div>`).join('')}
+        <form class="note-form" onsubmit="event.preventDefault(); const inp=this.querySelector('input'); addNote('${s.id}', inp.value); inp.value='';">
+          <input type="text" placeholder="Comment as ${me}…" />
+          <button class="btn" type="submit">Post</button>
+        </form>
+      </div>
+    </article>
+  `;
+}
+
+function renderAllViews() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const cat = document.getElementById('categoryFilter').value;
+  const all = getAllPlaces();
+
+  const exploreItems = all.filter(p => p.category !== 'Services')
+    .filter(p => cat === 'ALL' || p.category === cat)
+    .filter(p => !q || (p.title + ' ' + p.town + ' ' + p.details).toLowerCase().includes(q));
+  document.getElementById('exploreGrid').innerHTML = exploreItems.map(renderCardHTML).join('') || '<p>No matching spots.</p>';
+
+  document.getElementById('routeGrid').innerHTML = ROUTE_STOPS.map(renderCardHTML).join('');
+  document.getElementById('servicesGrid').innerHTML = all.filter(p => p.category === 'Services').map(renderCardHTML).join('');
+  document.getElementById('storiesGrid').innerHTML = STORIES.map(renderStoryCardHTML).join('');
+
+  const shortlistedPlaces = all
+    .map(p => ({ item: p, count: getStarsForPlace(p.id).length, type: 'place' }))
+    .filter(x => x.count > 0);
+  const shortlistedStories = STORIES
+    .map(s => ({ item: s, count: getStarsForPlace(s.id).length, type: 'story' }))
+    .filter(x => x.count > 0);
+  const shortlisted = [...shortlistedPlaces, ...shortlistedStories]
+    .sort((a, b) => b.count - a.count)
+    .map(x => x.type === 'story' ? renderStoryCardHTML(x.item) : renderCardHTML(x.item));
+
+  document.getElementById('shortlistGrid').innerHTML = shortlisted.join('') || '<p style="color:var(--muted);">No places or stories starred yet. Tap ☆ Star or ☆ Favorite on any card to build the family shortlist.</p>';
+
+  if (typeof renderGamesTab === 'function') renderGamesTab();
+  if (typeof renderDiaryTab === 'function') renderDiaryTab();
+  if (map) renderMapMarkers();
+}
+
+// === 4. LEAFLET MAP (FREE, NO API KEY) ===
+let map, markerLayer, userMarker, accuracyCircle, watchId = null;
+
+function initTripMap() {
+  if (map) { setTimeout(() => map.invalidateSize(), 100); return; }
+  map = L.map('tripMap').setView([30.5887, -103.8906], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+  markerLayer = L.layerGroup().addTo(map);
+
+  const mappable = BASE_PLACES.filter(p => p.lat && p.lng);
+  const fromSel = document.getElementById('routeFrom');
+  const toSel = document.getElementById('routeTo');
+  mappable.forEach(p => {
+    fromSel.add(new Option(p.title, p.id));
+    toSel.add(new Option(p.title, p.id));
+  });
+  toSel.selectedIndex = 1;
+  renderMapMarkers();
+}
+
+function renderMapMarkers() {
+  if (!markerLayer) return;
+  markerLayer.clearLayers();
+  const activeCats = new Set([...document.querySelectorAll('.layer-toggle:checked')].map(cb => cb.value));
+  BASE_PLACES.filter(p => p.lat && p.lng && activeCats.has(p.category)).forEach(p => {
+    const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+    L.marker([p.lat, p.lng]).bindPopup(`
+      <strong>${p.title}</strong><br/>
+      <span style="font-size:0.8em;">${p.category} · ${p.dist || ''}</span><br/>
+      <a href="${gmapsUrl}" target="_blank" rel="noopener">Google Maps Directions →</a>
+    `).addTo(markerLayer);
+  });
+}
+
+document.querySelectorAll('.layer-toggle').forEach(cb => cb.addEventListener('change', renderMapMarkers));
+
+document.getElementById('gpsToggleBtn').addEventListener('click', () => {
+  const btn = document.getElementById('gpsToggleBtn');
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    btn.textContent = '📍 Track My Location';
+    return;
+  }
+  if (!navigator.geolocation) { alert('Geolocation not supported.'); return; }
+  btn.textContent = '⏹ Stop Tracking';
+  watchId = navigator.geolocation.watchPosition(pos => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    const latlng = [latitude, longitude];
+    if (!userMarker) {
+      userMarker = L.circleMarker(latlng, { radius: 8, fillColor: '#2563eb', color: '#fff', weight: 2, fillOpacity: 1 }).addTo(map).bindPopup('You are here');
+      accuracyCircle = L.circle(latlng, { radius: accuracy, color: '#2563eb', fillOpacity: 0.12 }).addTo(map);
+    } else {
+      userMarker.setLatLng(latlng);
+      accuracyCircle.setLatLng(latlng).setRadius(accuracy);
+    }
+    map.panTo(latlng);
+  }, () => {
+    alert('Location permission denied or unavailable.');
+    btn.textContent = '📍 Track My Location';
+    watchId = null;
+  }, { enableHighAccuracy: true, maximumAge: 5000 });
+});
+
+function haversineMiles(lat1, lon1, lat2, lon2) {
+  const R = 3958.8;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+document.getElementById('calcRouteBtn').addEventListener('click', () => {
+  const from = BASE_PLACES.find(p => p.id === document.getElementById('routeFrom').value);
+  const to = BASE_PLACES.find(p => p.id === document.getElementById('routeTo').value);
+  if (!from || !to) return;
+  const estMiles = (haversineMiles(from.lat, from.lng, to.lat, to.lng) * 1.25).toFixed(1);
+  const url = `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${to.lat},${to.lng}&travelmode=driving`;
+  document.getElementById('routeResult').innerHTML = `~${estMiles} mi est. road distance · <a class="map-link" href="${url}" target="_blank" rel="noopener">Launch Google Maps</a>`;
+});
+
+// === 5. UI WIRING ===
+userSelect.addEventListener('change', () => {
+  localStorage.setItem(STORAGE_KEYS.USER, userSelect.value);
+  renderAllViews();
+});
+document.getElementById('searchInput').addEventListener('input', renderAllViews);
+document.getElementById('categoryFilter').addEventListener('change', renderAllViews);
+document.getElementById('refreshSyncBtn').addEventListener('click', fetchFamilyData);
+
+document.querySelectorAll('#mainTabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mainTabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'map') initTripMap();
+  });
+});
+
+// Theme toggle
+const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+document.getElementById('themeToggle').textContent = savedTheme === 'dark' ? '☀ Light Mode' : '☾ Dark Mode';
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem(STORAGE_KEYS.THEME, next);
+  document.getElementById('themeToggle').textContent = next === 'dark' ? '☀ Light Mode' : '☾ Dark Mode';
+});
+
+// Suggest Modal
+const modal = document.getElementById('suggestModal');
+document.getElementById('openSuggestBtn').addEventListener('click', () => modal.classList.add('open'));
+document.getElementById('closeSuggestBtn').addEventListener('click', () => modal.classList.remove('open'));
+document.getElementById('suggestForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    action: 'addSuggestion',
+    title: fd.get('title'),
+    town: fd.get('town'),
+    category: fd.get('category'),
+    link: fd.get('link'),
+    details: fd.get('details'),
+    suggestedBy: getActiveUser()
+  };
+  await postFamilyAction(payload);
+  e.target.reset();
+  modal.classList.remove('open');
+  await fetchFamilyData();
+});
+
+// === 6. CAR GAMES ===
+const PLATE_LIST = [
+  { name: 'Alaska', pts: 2 }, { name: 'Hawaii', pts: 2 },
+  { name: 'Canada', pts: 2 }, { name: 'Mexico', pts: 2 },
+  { name: 'Alabama', pts: 1 }, { name: 'Arizona', pts: 1 }, { name: 'Arkansas', pts: 1 },
+  { name: 'California', pts: 1 }, { name: 'Colorado', pts: 1 }, { name: 'Connecticut', pts: 1 },
+  { name: 'Delaware', pts: 1 }, { name: 'Florida', pts: 1 }, { name: 'Georgia', pts: 1 },
+  { name: 'Idaho', pts: 1 }, { name: 'Illinois', pts: 1 }, { name: 'Indiana', pts: 1 },
+  { name: 'Iowa', pts: 1 }, { name: 'Kansas', pts: 1 }, { name: 'Kentucky', pts: 1 },
+  { name: 'Louisiana', pts: 1 }, { name: 'Maine', pts: 1 }, { name: 'Maryland', pts: 1 },
+  { name: 'Massachusetts', pts: 1 }, { name: 'Michigan', pts: 1 }, { name: 'Minnesota', pts: 1 },
+  { name: 'Mississippi', pts: 1 }, { name: 'Missouri', pts: 1 }, { name: 'Montana', pts: 1 },
+  { name: 'Nebraska', pts: 1 }, { name: 'Nevada', pts: 1 }, { name: 'New Hampshire', pts: 1 },
+  { name: 'New Jersey', pts: 1 }, { name: 'New Mexico', pts: 1 }, { name: 'New York', pts: 1 },
+  { name: 'North Carolina', pts: 1 }, { name: 'North Dakota', pts: 1 }, { name: 'Ohio', pts: 1 },
+  { name: 'Oklahoma', pts: 1 }, { name: 'Oregon', pts: 1 }, { name: 'Pennsylvania', pts: 1 },
+  { name: 'Rhode Island', pts: 1 }, { name: 'South Carolina', pts: 1 }, { name: 'South Dakota', pts: 1 },
+  { name: 'Tennessee', pts: 1 }, { name: 'Utah', pts: 1 }, { name: 'Vermont', pts: 1 },
+  { name: 'Virginia', pts: 1 }, { name: 'Washington', pts: 1 }, { name: 'West Virginia', pts: 1 },
+  { name: 'Wisconsin', pts: 1 }, { name: 'Wyoming', pts: 1 }
+];
+
+const gameDateInput = document.getElementById('gameDateInput');
+const todayLocal = new Date();
+const defaultDateStr = new Date(todayLocal.getTime() - todayLocal.getTimezoneOffset() * 60000)
+  .toISOString().slice(0, 10);
+gameDateInput.value = defaultDateStr;
+gameDateInput.addEventListener('change', renderGamesTab);
+
+function getGameDate() { return gameDateInput.value || defaultDateStr; }
+function getGameLog() {
+  if (!Array.isArray(familyState.gameLog)) familyState.gameLog = [];
+  return familyState.gameLog;
+}
+
+async function logGameEntry(game, item, points, note = '', toggle = true) {
+  const person = getActiveUser();
+  const date = getGameDate();
+  const log = getGameLog();
+
+  if (toggle) {
+    const existingIdx = log.findIndex(
+      e => String(e.date).slice(0, 10) === date && e.game === game && e.item === item && e.person === person
+    );
+    if (existingIdx >= 0) log.splice(existingIdx, 1);
+    else log.push({ date, game, item, person, points: Number(points), note, timestamp: new Date().toISOString() });
+  } else {
+    log.push({ date, game, item, person, points: Number(points), note, timestamp: new Date().toISOString() });
+  }
+
+  localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(familyState));
+  renderGamesTab();
+
+  try {
+    await postFamilyAction({ action: 'logGame', date, game, item, person, points: Number(points), note, toggle });
+  } catch (_) {
+    setStatus('Game saved locally (sync pending)');
+  }
+}
+
+function renderLeaderboards() {
+  const date = getGameDate();
+  const log = getGameLog();
+  const tally = (entries) => {
+    const scores = {};
+    FAMILY_MEMBERS.forEach(m => { scores[m] = 0; });
+    entries.forEach(e => { scores[e.person] = (scores[e.person] || 0) + Number(e.points || 0); });
+    return Object.entries(scores).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  };
+  const toHTML = (rows) => rows.map(([name, pts], idx) => `
+    <div class="leaderboard-row">
+      <span>${idx === 0 && pts > 0 ? '🏆 ' : ''}${name}</span>
+      <span class="mono"><strong>${pts}</strong> pt${pts === 1 ? '' : 's'}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('dailyLeaderboard').innerHTML = toHTML(tally(log.filter(e => String(e.date).slice(0, 10) === date)));
+  document.getElementById('overallLeaderboard').innerHTML = toHTML(tally(log));
+}
+
+function renderPlatesGame() {
+  const date = getGameDate();
+  const me = getActiveUser();
+  const todayPlates = getGameLog().filter(e => String(e.date).slice(0, 10) === date && e.game === 'plates');
+  const knownNames = new Set(PLATE_LIST.map(p => p.name));
+  const customPlates = [];
+  todayPlates.forEach(e => {
+    if (!knownNames.has(e.item)) {
+      knownNames.add(e.item);
+      customPlates.push({ name: e.item, pts: Number(e.points) || 3 });
+    }
+  });
+  const allPlates = [...customPlates, ...PLATE_LIST];
+
+  document.getElementById('plateGrid').innerHTML = allPlates.map(p => {
+    const claim = todayPlates.find(e => e.item === p.name);
+    const claimedByMe = claim && claim.person === me;
+    const label = claim ? `${claim.person} (+${p.pts})` : `${p.pts} pt${p.pts === 1 ? '' : 's'}`;
+    const safeName = p.name.replace(/'/g, "\\'");
+
+    return `
+      <button type="button" class="game-chip ${claim ? 'claimed' : ''}"
+        onclick="${claim && !claimedByMe ? `alert('${safeName} was already claimed today by ${claim.person}.')` : `logGameEntry('plates', '${safeName}', ${p.pts}, '', true)`}">
+        <span>${p.name}</span>
+        <span class="chip-meta">${label}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+const WILDLIFE_ITEMS = [
+  { name: 'Hawk / Vulture', pts: 1, hint: 'Soaring over I-10 or fence posts' },
+  { name: 'Jackrabbit', pts: 1, hint: 'Long ears in the brush at dusk' },
+  { name: 'Cattle Guard', pts: 1, hint: 'Highway/ranch road crossing' },
+  { name: 'Tall Cactus', pts: 1, hint: 'Taller than a fence post' },
+  { name: 'Pronghorn', pts: 2, hint: 'Grasslands near Marfa / Alpine' },
+  { name: 'Javelina', pts: 2, hint: 'Bristly peccary in washes or town' },
+  { name: 'Roadrunner', pts: 2, hint: 'Darting across desert shoulders' },
+  { name: 'Wild Turkey', pts: 2, hint: 'Wooded edges near Junction / Davis Mts' },
+  { name: 'Montezuma Quail', pts: 3, hint: 'Rare camouflaged bird in the oaks' },
+  { name: 'Deer in Fort Davis', pts: 3, hint: 'Right inside town limits' },
+  { name: 'Golden Eagle', pts: 3, hint: 'High mountain ridges on TX-118' }
+];
+
+function renderWildlifeGame() {
+  const date = getGameDate();
+  const me = getActiveUser();
+  const todayLogs = getGameLog().filter(e => String(e.date).slice(0, 10) === date && e.game === 'wildlife');
+
+  document.getElementById('wildlifeGrid').innerHTML = WILDLIFE_ITEMS.map(item => {
+    const claims = todayLogs.filter(e => e.item === item.name);
+    const iClaimed = claims.some(e => e.person === me);
+    const safeName = item.name.replace(/'/g, "\\'");
+
+    return `
+      <article class="card">
+        <div class="card-top">
+          <div>
+            <h3>${item.name}</h3>
+            <div class="mono" style="color:var(--muted);">${item.hint}</div>
+          </div>
+          <span class="badge badge-accent">${item.pts} pt${item.pts === 1 ? '' : 's'}</span>
+        </div>
+        <div class="star-row" style="margin-top:0.5rem;">
+          <button class="btn ${iClaimed ? 'btn-accent' : ''}" type="button"
+            onclick="logGameEntry('wildlife', '${safeName}', ${item.pts}, '', true)">
+            ${iClaimed ? '✓ Spotted!' : '+ Log Sighting'}
+          </button>
+          ${claims.map(c => `<span class="star-chip">${c.person}</span>`).join('')}
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+function renderAlphaGame() {
+  const date = getGameDate();
+  const me = getActiveUser();
+  const todayAlpha = getGameLog().filter(e => String(e.date).slice(0, 10) === date && e.game === 'alpha');
+
+  document.getElementById('alphaGrid').innerHTML = ALPHABET.map(letter => {
+    const claim = todayAlpha.find(e => e.item === letter);
+    const claimedByMe = claim && claim.person === me;
+    const meta = claim ? claim.person : '1 pt';
+
+    return `
+      <button type="button" class="game-chip ${claim ? 'claimed' : ''}"
+        onclick="${claim && !claimedByMe ? `alert('Letter ${letter} was already claimed today by ${claim.person}.')` : `logGameEntry('alpha', '${letter}', 1, '', true)`}">
+        <span style="font-size:1.1rem; font-weight:600;">${letter}</span>
+        <span class="chip-meta">${meta}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+const BINGO_TILES = [
+  'Pronghorn crossing', 'Ocotillo cane', 'Pumpjack', 'Wind turbine farm', 'Border Patrol sign',
+  'Vintage pickup', 'Roadrunner', 'Star Party sign', 'Prada Marfa mention', 'Dip warning sign',
+  'Train crossing', 'Stone chimney ruin', 'Hawk on fence', 'RV towing a Jeep', 'Water tower',
+  'Horse trailer', 'Historical marker', 'Canyon overlook', 'Desert wash', 'Solar panels',
+  'Ranch gate arch', 'Yucca in bloom', 'Speed limit 75/80', 'Texas state flag', 'Free Space ★'
+];
+function getBingoStorageKey() { return `wtx_bingo_${getGameDate()}`; }
+function getBingoMarks() {
+  try { return JSON.parse(localStorage.getItem(getBingoStorageKey()) || '[24]'); }
+  catch (_) { return [24]; }
+}
+function toggleBingoTile(idx) {
+  const marks = new Set(getBingoMarks());
+  if (marks.has(idx)) marks.delete(idx); else marks.add(idx);
+  localStorage.setItem(getBingoStorageKey(), JSON.stringify([...marks]));
+  renderBingoGame();
+}
+function renderBingoGame() {
+  const marks = new Set(getBingoMarks());
+  document.getElementById('bingoGrid').innerHTML = BINGO_TILES.map((label, idx) => `
+    <button type="button" class="bingo-cell ${marks.has(idx) ? 'marked' : ''}" onclick="toggleBingoTile(${idx})">${label}</button>
+  `).join('');
+}
+
+const TRIVIA_QUESTIONS = [
+  { id: 'triv-pronghorn', q: "What animal's closest living relatives are actually giraffes and okapis?", options: ['Javelina', 'Pronghorn', 'Montezuma Quail', 'Desert Bighorn'], answer: 'Pronghorn', pts: 2 },
+  { id: 'triv-camel', q: 'Which U.S. Secretary of War imported camels to West Texas in 1856?', options: ['Jefferson Davis', 'Edwin Stanton', 'William Seward', 'Simon Cameron'], answer: 'Jefferson Davis', pts: 2 },
+  { id: 'triv-balmorhea', q: 'Roughly what temperature does San Solomon Springs stay year-round?', options: ['58–62°F', '65–68°F', '72–76°F', '82–86°F'], answer: '72–76°F', pts: 2 },
+  { id: 'triv-giant', q: 'Which 1955 Hollywood film starring James Dean was shot near Marfa?', options: ['Rebel Without a Cause', 'Giant', 'East of Eden', 'The Searchers'], answer: 'Giant', pts: 2 },
+  { id: 'triv-javelina', q: 'A javelina is not a wild pig—what family does it actually belong to?', options: ['Tayassuidae (Peccaries)', 'Suidae (Swine)', 'Bovidae', 'Cervidae'], answer: 'Tayassuidae (Peccaries)', pts: 2 }
+];
+function answerTrivia(qId, chosen, correct, pts) {
+  const me = getActiveUser();
+  if (chosen === correct) {
+    alert(`Correct! +${pts} pts for ${me}.`);
+    logGameEntry('trivia', qId, pts, `Answered: ${chosen}`, false);
+  } else {
+    alert('Not quite—try again!');
+  }
+}
+function renderTriviaGame() {
+  const date = getGameDate();
+  const me = getActiveUser();
+  const todayTrivia = getGameLog().filter(e => String(e.date).slice(0, 10) === date && e.game === 'trivia');
+
+  document.getElementById('triviaContainer').innerHTML = TRIVIA_QUESTIONS.map(t => {
+    const solvedBy = todayTrivia.filter(e => e.item === t.id).map(e => e.person);
+    const iSolved = solvedBy.includes(me);
+    const safeAns = t.answer.replace(/'/g, "\\'");
+
+    return `
+      <article class="story-card">
+        <h3>${t.q}</h3>
+        <div class="mono" style="color:var(--muted); margin-bottom:0.4rem;">
+          ${t.pts} pts ${solvedBy.length ? `· Solved by: ${solvedBy.join(', ')}` : ''}
+        </div>
+        ${iSolved
+          ? `<div class="star-chip" style="display:inline-block;">✓ Answered correctly (${t.answer})</div>`
+          : t.options.map(opt => {
+              const safeOpt = opt.replace(/'/g, "\\'");
+              return `<button type="button" class="btn trivia-option" onclick="answerTrivia('${t.id}', '${safeOpt}', '${safeAns}', ${t.pts})">${opt}</button>`;
+            }).join('')
+        }
+      </article>
+    `;
+  }).join('');
+}
+
+function renderGamesTab() {
+  renderLeaderboards();
+  renderPlatesGame();
+  renderWildlifeGame();
+  renderAlphaGame();
+  renderBingoGame();
+  renderTriviaGame();
+}
+
+document.getElementById('addCustomPlateBtn').addEventListener('click', () => {
+  const inp = document.getElementById('customPlateInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  inp.value = '';
+  logGameEntry('plates', val, 3, 'International / Other', false);
+});
+document.getElementById('claimBingoBtn').addEventListener('click', () => {
+  logGameEntry('bingo', 'Bingo Win', 5, '5 in a row!', false);
+  alert(`Bingo bonus (+5 pts) logged for ${getActiveUser()}!`);
+});
+document.querySelectorAll('#gameSubnav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#gameSubnav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.game-section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('game-' + btn.dataset.game).classList.add('active');
+  });
+});
+
+// === 7. TRIP DIARY ===
+function getDiaryEntries() {
+  if (!Array.isArray(familyState.diary)) familyState.diary = [];
+  return familyState.diary;
+}
+function getLocalNowParts() {
+  const now = new Date();
+  const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const time = now.toTimeString().slice(0, 5);
+  return { date, time };
+}
+function openDiaryModal(prefill = {}) {
+  const { date, time } = getLocalNowParts();
+  document.getElementById('diaryDateInput').value = prefill.date || date;
+  document.getElementById('diaryTimeInput').value = prefill.time || time;
+  document.getElementById('diaryTitleInput').value = prefill.title || '';
+  document.getElementById('diaryLocationInput').value = prefill.location || '';
+  document.getElementById('diaryTextInput').value = prefill.entry || '';
+  document.getElementById('diaryPhotoInput').value = prefill.photoLink || '';
+  document.getElementById('diaryModal').classList.add('open');
+}
+function openDiaryForPlace(placeId) {
+  const p = getAllPlaces().find(x => String(x.id) === String(placeId));
+  if (!p) return;
+  openDiaryModal({ title: p.title, location: p.town || 'Fort Davis, TX' });
+}
+async function addDiaryEntry(entryObj) {
+  const person = getActiveUser();
+  const record = {
+    id: 'dia-local-' + Date.now(),
+    date: entryObj.date,
+    time: entryObj.time || '',
+    title: entryObj.title.trim(),
+    location: (entryObj.location || '').trim(),
+    person,
+    entry: entryObj.entry.trim(),
+    photoLink: (entryObj.photoLink || '').trim(),
+    timestamp: new Date().toISOString()
+  };
+  getDiaryEntries().push(record);
+  localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(familyState));
+  renderDiaryTab();
+
+  try {
+    if (!SCRIPT_URL || SCRIPT_URL.startsWith('PASTE_')) return;
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'addDiary', ...record })
+    });
+    const data = await res.json();
+    if (data && data.id) {
+      record.id = data.id;
+      localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(familyState));
+    }
+  } catch (_) {
+    setStatus('Diary entry saved locally (sync pending)');
+  }
+}
+async function deleteDiaryEntry(id) {
+  if (!confirm('Delete this diary entry?')) return;
+  familyState.diary = getDiaryEntries().filter(d => String(d.id) !== String(id));
+  localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(familyState));
+  renderDiaryTab();
+  try { await postFamilyAction({ action: 'deleteDiary', id }); }
+  catch (_) { setStatus('Deleted locally (sync pending)'); }
+}
+function renderDiaryTab() {
+  const container = document.getElementById('diaryTimeline');
+  if (!container) return;
+  const entries = [...getDiaryEntries()].sort((a, b) => {
+    const keyA = `${String(a.date).slice(0, 10)} ${a.time || '00:00'} ${a.timestamp || ''}`;
+    const keyB = `${String(b.date).slice(0, 10)} ${b.time || '00:00'} ${b.timestamp || ''}`;
+    return keyA.localeCompare(keyB);
+  });
+  if (!entries.length) {
+    container.innerHTML = `<p style="color:var(--muted);">No diary entries yet. Tap <strong>+ Add Diary Entry</strong> or <strong>+ Log to Diary</strong> on any place card to start the family journal.</p>`;
+    return;
+  }
+  const byDate = {};
+  entries.forEach(e => {
+    const d = String(e.date).slice(0, 10);
+    if (!byDate[d]) byDate[d] = [];
+    byDate[d].push(e);
+  });
+  container.innerHTML = Object.entries(byDate).map(([dateStr, dayItems]) => {
+    const niceDate = new Date(dateStr + 'T12:00:00').toLocaleDateString(undefined, {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    });
+    return `
+      <div class="diary-day-group">
+        <div class="diary-day-header">${niceDate}</div>
+        ${dayItems.map(item => `
+          <article class="diary-entry">
+            <div class="diary-entry-top">
+              <div>
+                <strong>${item.title}</strong>
+                <div class="mono" style="color:var(--muted);">
+                  ${item.time ? `${item.time} · ` : ''}${item.location ? `${item.location} · ` : ''}by ${item.person}
+                </div>
+              </div>
+              <button type="button" class="diary-delete-btn" onclick="deleteDiaryEntry('${item.id}')" title="Delete entry">✕</button>
+            </div>
+            <p>${item.entry}</p>
+            ${item.photoLink ? `<div style="margin-top:0.45rem;"><a class="map-link" href="${item.photoLink}" target="_blank" rel="noopener">📷 View Photo in Album →</a></div>` : ''}
+          </article>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+const diaryModal = document.getElementById('diaryModal');
+document.getElementById('openDiaryBtn').addEventListener('click', () => openDiaryModal());
+document.getElementById('closeDiaryBtn').addEventListener('click', () => diaryModal.classList.remove('open'));
+document.getElementById('diaryForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  await addDiaryEntry({
+    date: fd.get('date'),
+    time: fd.get('time'),
+    title: fd.get('title'),
+    location: fd.get('location'),
+    entry: fd.get('entry'),
+    photoLink: fd.get('photoLink')
+  });
+  e.target.reset();
+  diaryModal.classList.remove('open');
+});
+document.getElementById('smartCheckInBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) { openDiaryModal(); return; }
+  const btn = document.getElementById('smartCheckInBtn');
+  btn.textContent = '📍 Finding location…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    btn.textContent = '📍 Smart Check-In (GPS)';
+    const { latitude, longitude } = pos.coords;
+    let closest = null, minMiles = Infinity;
+    BASE_PLACES.filter(p => p.lat && p.lng).forEach(p => {
+      const d = haversineMiles(latitude, longitude, p.lat, p.lng);
+      if (d < minMiles) { minMiles = d; closest = p; }
+    });
+    if (closest && minMiles <= 0.75) openDiaryModal({ title: closest.title, location: closest.town });
+    else openDiaryModal({ title: 'Roadside Stop', location: `${latitude.toFixed(4)}, ${longitude.toFixed(4)}` });
+  }, () => {
+    btn.textContent = '📍 Smart Check-In (GPS)';
+    openDiaryModal();
+  }, { enableHighAccuracy: true, timeout: 8000 });
+});
+document.getElementById('copyDiaryBtn').addEventListener('click', () => {
+  const entries = [...getDiaryEntries()].sort((a, b) =>
+    `${String(a.date).slice(0, 10)} ${a.time || ''}`.localeCompare(`${String(b.date).slice(0, 10)} ${b.time || ''}`)
+  );
+  if (!entries.length) { alert('No diary entries to copy yet.'); return; }
+  const lines = ['WEST TEXAS TRIP DIARY (Dec 27, 2026 – Jan 1, 2027)', ''];
+  let currentDate = '';
+  entries.forEach(e => {
+    const d = String(e.date).slice(0, 10);
+    if (d !== currentDate) { currentDate = d; lines.push(`\n=== ${d} ===`); }
+    lines.push(`[${e.time || '--:--'}] ${e.title}${e.location ? ` (${e.location})` : ''} — ${e.person}`);
+    lines.push(e.entry);
+    if (e.photoLink) lines.push(`Photo: ${e.photoLink}`);
+    lines.push('');
+  });
+  navigator.clipboard.writeText(lines.join('\n')).then(
+    () => alert('Trip diary copied to clipboard!'),
+    () => alert('Could not copy automatically—try Print / Save PDF instead.')
+  );
+});
+
+renderAllViews();
+fetchFamilyData();
+</script>
+</body>
+</html>
