@@ -11,7 +11,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --story-font-size: 0.94rem;
+      --story-font-size: 0.96rem;
     }
     :root[data-theme="light"] {
       --bg: #f4efe6; --surface: #fbf8f2; --surface-alt: #ebe3d5;
@@ -32,117 +32,145 @@
       --shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
     h1, h2, h3, h4 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; margin: 0; }
     .mono { font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; letter-spacing: 0.02em; }
     header {
-      padding: 1rem 1.25rem 0.85rem; border-bottom: 1px solid var(--border); background: var(--surface);
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.95rem 1.25rem 0.8rem; border-bottom: 1px solid var(--border); background: var(--surface);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;
     }
-    header h1 { font-size: 1.5rem; letter-spacing: -0.02em; }
-    .header-sub { color: var(--muted); font-size: 0.82rem; margin-top: 0.12rem; }
+    header h1 { font-size: 1.48rem; letter-spacing: -0.02em; }
+    .header-sub { color: var(--muted); font-size: 0.82rem; margin-top: 0.1rem; }
     .header-actions { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-    button, select, input, textarea { font: inherit; color: inherit; }
+    button { font: inherit; color: inherit; }
+    /* 16px floor on all form controls prevents iOS Safari forced auto-zoom */
+    input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+      font-size: 16px;
+      line-height: 1.35;
+    }
     .btn {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
-      padding: 0.38rem 0.7rem; font-size: 0.83rem; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.44rem 0.76rem; font-size: 0.86rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .btn:hover { background: var(--surface-alt); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-sm { padding: 0.22rem 0.52rem; font-size: 0.76rem; }
+    .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
     .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-accent:hover { opacity: 0.92; background: var(--accent); }
-    .btn-toggle.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 500; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); font-weight: 500; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-toggle.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
     .family-bar {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; padding: 0.5rem 1.25rem;
-      background: var(--surface-alt); border-bottom: 1px solid var(--border); font-size: 0.84rem;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 1.25rem;
+      background: var(--surface-alt); border-bottom: 1px solid var(--border); font-size: 0.86rem;
     }
-    .family-bar select { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.26rem 0.55rem; }
-    .queue-pill {
-      display: none; font-size: 0.72rem; padding: 0.14rem 0.48rem; border-radius: 999px;
-      background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold);
+    .family-bar select {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 0.28rem 0.55rem;
     }
-    .queue-pill.visible { display: inline-block; }
+    .queue-pill, .gps-pill {
+      display: none; font-size: 0.72rem; padding: 0.16rem 0.5rem; border-radius: 999px;
+    }
+    .queue-pill { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold); }
+    .gps-pill { background: var(--sage-soft); color: var(--sage); border: 1px solid var(--sage); }
+    .queue-pill.visible, .gps-pill.visible { display: inline-block; }
     nav.tabs {
-      display: flex; justify-content: flex-start; overflow-x: auto; gap: 0.2rem; padding: 0.45rem 1.25rem 0;
+      display: flex; justify-content: flex-start; overflow-x: auto; gap: 0.15rem; padding: 0.35rem 1.1rem 0;
       border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 20;
     }
     nav.tabs button {
-      background: transparent; border: none; border-bottom: 2px solid transparent; padding: 0.58rem 0.9rem;
-      font-size: 0.87rem; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap;
+      background: transparent; border: none; border-bottom: 3px solid transparent; padding: 0.65rem 0.9rem;
+      min-height: 44px; font-size: 0.9rem; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap;
     }
-    nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
-    main { max-width: 1140px; margin: 0 auto; padding: 1.15rem 1.25rem 2.5rem; }
+    nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+    main { max-width: 1140px; margin: 0 auto; padding: 1.05rem 1.15rem 3.5rem; }
     .panel { display: none; }
     .panel.active { display: block; }
-    .controls-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem; align-items: center; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; align-items: center; }
     .controls-row input, .controls-row select {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 0.4rem 0.65rem; font-size: 0.85rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.44rem 0.68rem;
     }
-    .count-bar { font-size: 0.79rem; color: var(--muted); margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 0.95rem; }
+    .mobile-only-toggle { display: none; }
+    .mobile-collapse { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+    .mobile-collapse select, .mobile-collapse input {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.42rem 0.65rem;
+    }
+    .count-bar { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.7rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 0.95rem; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 0.95rem; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 0.48rem;
+      padding: 0.95rem; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 0.5rem;
     }
     .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
     .badge-group { display: flex; flex-wrap: wrap; gap: 0.25rem; justify-content: flex-end; }
     .badge {
-      display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 0.66rem;
-      padding: 0.14rem 0.42rem; border-radius: 4px; background: var(--surface-alt);
+      display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+      padding: 0.15rem 0.44rem; border-radius: 4px; background: var(--surface-alt);
       color: var(--slate); border: 1px solid var(--border); white-space: nowrap;
     }
     .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
     .badge-ao { background: #3b2f2f; color: #f6e7c8; border-color: transparent; }
     .badge-visited { background: var(--sage-soft); color: var(--sage); border: 1px solid var(--sage); }
     .badge-gold { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold); }
-    .card p { margin: 0; font-size: 0.87rem; color: var(--muted); }
-    .card code, .modal-card code { font-family: 'IBM Plex Mono', monospace; background: var(--surface-alt); padding: 0.08rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
-    .dist-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.65rem; align-items: center; color: var(--muted); margin-top: 0.1rem; }
-    .link-pill-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.25rem; }
+    .card p { margin: 0; font-size: 0.89rem; color: var(--muted); }
+    .card code, .modal-card code { font-family: 'IBM Plex Mono', monospace; background: var(--surface-alt); padding: 0.08rem 0.35rem; border-radius: 4px; font-size: 0.88em; }
+    .dist-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.65rem; align-items: center; color: var(--muted); margin-top: 0.12rem; }
+    .link-pill-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.25rem; }
     .link-pill {
-      display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem;
-      padding: 0.2rem 0.52rem; border-radius: 999px; background: var(--surface-alt);
+      display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem;
+      padding: 0.32rem 0.65rem; border-radius: 999px; background: var(--surface-alt);
       border: 1px solid var(--border); color: var(--text); cursor: pointer;
     }
     .link-pill:hover { border-color: var(--accent); color: var(--accent); }
     .star-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.15rem; }
     .star-chip {
-      font-size: 0.71rem; padding: 0.08rem 0.42rem; border-radius: 999px;
+      font-size: 0.74rem; padding: 0.12rem 0.46rem; border-radius: 999px;
       background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);
     }
-    .notes-box { margin-top: 0.4rem; padding-top: 0.45rem; border-top: 1px dashed var(--border); }
-    .note-item { font-size: 0.8rem; padding: 0.32rem 0.5rem; background: var(--surface-alt); border-radius: 6px; margin-bottom: 0.28rem; }
-    .note-form { display: flex; gap: 0.35rem; margin-top: 0.35rem; }
+    .notes-box { margin-top: 0.45rem; padding-top: 0.5rem; border-top: 1px dashed var(--border); }
+    .note-item { font-size: 0.84rem; padding: 0.36rem 0.55rem; background: var(--surface-alt); border-radius: 6px; margin-bottom: 0.3rem; }
+    .note-form { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
     .note-form input {
-      flex: 1; min-width: 0; padding: 0.3rem 0.5rem; font-size: 0.8rem;
-      border-radius: 6px; border: 1px solid var(--border); background: var(--bg);
+      flex: 1; min-width: 0; padding: 0.38rem 0.55rem;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--bg);
     }
     .detail-img {
-      width: 100%; max-height: 290px; object-fit: cover; border-radius: 8px;
+      width: 100%; max-height: 290px; object-fit: cover; object-position: center 22%; border-radius: 8px;
       border: 1px solid var(--border); margin: 0.5rem 0 0.65rem; display: block;
     }
     .detail-caption { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); margin: -0.4rem 0 0.6rem; }
-    .detail-list { margin: 0.4rem 0 0; padding-left: 1.15rem; font-size: 0.88rem; color: var(--text); }
-    .detail-list li { margin-bottom: 0.35rem; }
+    .detail-list { margin: 0.4rem 0 0; padding-left: 1.15rem; font-size: 0.9rem; color: var(--text); }
+    .detail-list li { margin-bottom: 0.4rem; }
     .story-links {
       margin-top: 0.65rem; padding-top: 0.5rem; border-top: 1px dashed var(--border);
-      display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; font-size: 0.82rem; align-items: center;
+      display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; font-size: 0.84rem; align-items: center;
     }
-    /* PASSENGER READER */
+    /* PASSENGER READER (COLLAPSIBLE ACCORDION CARDS) */
     .story-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 1.15rem; margin-bottom: 0.95rem; box-shadow: var(--shadow); transition: box-shadow 0.3s, border-color 0.3s;
+      padding: 1rem 1.1rem; margin-bottom: 0.8rem; box-shadow: var(--shadow); transition: box-shadow 0.3s, border-color 0.3s;
     }
     .story-card.is-read { border-left: 4px solid var(--sage); }
     .story-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; }
-    .story-card h3 { margin-bottom: 0.2rem; font-size: 1.24rem; }
-    .story-card p { font-size: var(--story-font-size); line-height: 1.62; margin: 0.55rem 0 0; }
-    .story-card p + p { margin-top: 0.7rem; }
+    .story-card h3 { margin-bottom: 0.2rem; font-size: 1.18rem; }
+    .story-summary-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.55rem; }
+    .story-body { display: none; margin-top: 0.65rem; padding-top: 0.65rem; border-top: 1px solid var(--border); }
+    .story-card.expanded .story-body { display: block; }
+    .story-body p { font-size: var(--story-font-size); line-height: 1.65; margin: 0.55rem 0 0; }
+    .story-body p + p { margin-top: 0.72rem; }
     .flash-highlight { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-soft) !important; }
     /* MAP */
-    #tripMap { height: 520px; width: 100%; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
+    #tripMap { height: 500px; width: 100%; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
     :root[data-theme="dark"] #tripMap { background: #141920; }
     :root[data-theme="dark"] #tripMap .leaflet-tile-pane {
       filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
@@ -150,80 +178,91 @@
     :root[data-theme="dark"] .leaflet-popup-content-wrapper,
     :root[data-theme="dark"] .leaflet-popup-tip { background: var(--surface); color: var(--text); }
     :root[data-theme="dark"] .leaflet-popup-content a { color: var(--accent); }
-    .map-layers { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; font-size: 0.82rem; }
-    .map-layers label { display: inline-flex; align-items: center; gap: 0.26rem; cursor: pointer; }
+    .map-layers label { display: inline-flex; align-items: center; gap: 0.32rem; cursor: pointer; font-size: 0.86rem; padding: 0.2rem 0.35rem; }
+    .map-layers input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
     /* MODALS */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: none;
-      align-items: center; justify-content: center; z-index: 9999; padding: 1rem;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58); display: none;
+      align-items: center; justify-content: center; z-index: 9999; padding: 0.85rem;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 1.25rem; width: min(500px, 96vw); max-height: 90vh; overflow-y: auto; display: grid; gap: 0.65rem;
+      padding: 1.2rem; width: min(520px, 96vw); max-height: 90vh; overflow-y: auto; display: grid; gap: 0.65rem;
     }
     .modal-card input, .modal-card textarea, .modal-card select {
-      width: 100%; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); font-size: 0.88rem;
+      width: 100%; padding: 0.5rem 0.65rem; border-radius: 7px; border: 1px solid var(--border); background: var(--bg);
     }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+    .form-label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 0.2rem; }
+    .who-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; margin-top: 0.35rem; }
+    .who-btn { min-height: 52px; font-weight: 600; font-size: 0.95rem; }
     .house-box {
       background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9px;
-      padding: 0.85rem; font-size: 0.88rem;
+      padding: 0.9rem; font-size: 0.9rem;
     }
-    .house-box h4 { font-size: 1rem; margin-bottom: 0.35rem; color: var(--accent); }
-    a.map-link { color: var(--accent); text-decoration: none; font-size: 0.82rem; font-weight: 500; }
+    .house-box h4 { font-size: 1.02rem; margin-bottom: 0.35rem; color: var(--accent); }
+    a.map-link { color: var(--accent); text-decoration: none; font-size: 0.86rem; font-weight: 500; }
     a.map-link:hover { text-decoration: underline; }
     .card-footer {
-      margin-top: auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.45rem; padding-top: 0.4rem;
+      margin-top: auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.45rem;
     }
-    /* CAR GAMES */
-    .scope-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; align-items: center; }
-    .game-subnav { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
-    .game-subnav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .game-section { display: none; }
+    /* CAR GAMES (GAMES FIRST + COMPACT TOP-3 SCOREBOARDS BELOW) */
+    .mini-leader-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.5rem 0.75rem; margin-bottom: 0.75rem; font-size: 0.84rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.45rem;
+    }
+    .scope-bar { display: flex; flex-wrap: wrap; gap: 0.38rem; margin-bottom: 0.75rem; align-items: center; }
+    .game-subnav { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+    .game-subnav button.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .game-section { display: none; margin-bottom: 1.4rem; }
     .game-section.active { display: block; }
+    .scoreboards-wrap { padding-top: 1.1rem; border-top: 1px solid var(--border); }
     .round-banner {
       background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
-      padding: 0.55rem 0.8rem; margin-bottom: 0.8rem; font-size: 0.84rem;
+      padding: 0.55rem 0.8rem; margin-bottom: 0.75rem; font-size: 0.86rem;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;
     }
     .leaderboard-row {
       display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
-      padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); font-size: 0.86rem;
+      padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); font-size: 0.88rem;
     }
     .leaderboard-row:last-child { border-bottom: none; }
-    .score-breakdown { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; color: var(--muted); display: block; margin-top: 0.1rem; }
+    .score-breakdown { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); display: block; margin-top: 0.14rem; }
     .plate-grid, .alpha-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 0.45rem; }
     .game-chip {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
-      padding: 0.45rem 0.5rem; font-size: 0.8rem; text-align: center; cursor: pointer;
-      display: flex; flex-direction: column; gap: 0.15rem; transition: background 0.15s, border-color 0.15s;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.5rem 0.45rem; min-height: 48px; font-size: 0.84rem; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+      transition: background 0.15s, border-color 0.15s;
     }
     .game-chip:hover { background: var(--surface-alt); }
     .game-chip.claimed { background: var(--accent-soft); border-color: var(--accent); }
-    .game-chip .chip-meta { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; color: var(--muted); }
+    .game-chip .chip-meta { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); }
     .wildlife-thumb {
-      width: 100%; height: 125px; object-fit: cover; border-radius: 7px;
+      width: 100%; height: 135px; object-fit: cover; object-position: center 22%; border-radius: 7px;
       border: 1px solid var(--border); margin-bottom: 0.35rem; display: none;
     }
-    .bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; margin-top: 0.5rem; }
+    .bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.38rem; margin-top: 0.5rem; }
     .bingo-cell {
-      aspect-ratio: 1 / 1; background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
-      padding: 0.3rem; font-size: 0.72rem; display: flex; align-items: center; justify-content: center;
-      text-align: center; cursor: pointer; line-height: 1.2;
+      min-height: 74px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.35rem 0.25rem; font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
+      text-align: center; cursor: pointer; line-height: 1.22; word-break: break-word; hyphens: auto;
     }
-    .bingo-cell.marked { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .bingo-cell.marked { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
     /* DAILY TRIVIA SHOWDOWN */
     .trivia-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       padding: 1.05rem; margin-bottom: 0.9rem; box-shadow: var(--shadow);
     }
     .trivia-card.is-double { border: 2px solid var(--gold); }
-    .trivia-option { display: block; width: 100%; text-align: left; margin-top: 0.4rem; padding: 0.48rem 0.75rem; }
-    .trivia-option.wrong { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); text-decoration: line-through; opacity: 0.75; }
+    .trivia-option { display: block; width: 100%; text-align: left; justify-content: flex-start; margin-top: 0.45rem; padding: 0.58rem 0.8rem; min-height: 44px; }
+    .trivia-option.wrong { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); text-decoration: line-through; opacity: 0.78; }
     .trivia-option.correct { background: var(--sage-soft); border-color: var(--sage); color: var(--sage); font-weight: 600; }
     .trivia-fact {
-      margin-top: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 7px;
-      background: var(--surface-alt); font-size: 0.84rem; border-left: 3px solid var(--accent);
+      margin-top: 0.65rem; padding: 0.65rem 0.8rem; border-radius: 7px;
+      background: var(--surface-alt); font-size: 0.86rem; border-left: 3px solid var(--accent);
     }
     /* TRIP DIARY */
     .diary-day-group { margin-bottom: 1.65rem; }
@@ -232,34 +271,57 @@
       border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; margin-bottom: 0.45rem;
     }
     .diary-recap {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: var(--slate);
-      background: var(--surface-alt); border-radius: 6px; padding: 0.38rem 0.65rem; margin-bottom: 0.7rem;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; color: var(--slate);
+      background: var(--surface-alt); border-radius: 6px; padding: 0.4rem 0.68rem; margin-bottom: 0.7rem;
     }
     .diary-entry {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 0.95rem 1.05rem; margin-bottom: 0.7rem; box-shadow: var(--shadow);
+      padding: 1rem 1.05rem; margin-bottom: 0.75rem; box-shadow: var(--shadow);
     }
-    .diary-entry.type-quote {
-      border-left: 4px solid var(--gold); background: var(--surface);
-    }
+    .diary-entry.type-quote { border-left: 4px solid var(--gold); }
     .diary-entry.type-quote .diary-body-text {
-      font-family: 'Fraunces', Georgia, serif; font-style: italic; font-size: 1.02rem;
+      font-family: 'Fraunces', Georgia, serif; font-style: italic; font-size: 1.04rem;
     }
     .diary-entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem; }
-    .diary-actions { display: flex; gap: 0.25rem; }
-    .diary-body-text { margin: 0.35rem 0 0; font-size: 0.9rem; white-space: pre-wrap; }
-    .diary-icon-btn { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.84rem; padding: 0.15rem 0.35rem; border-radius: 5px; }
-    .diary-icon-btn:hover { color: var(--accent); background: var(--surface-alt); }
+    .diary-body-text { margin: 0.4rem 0 0; font-size: 0.93rem; white-space: pre-wrap; }
+    /* CALM BOTTOM TOAST BANNER */
+    .toast-banner {
+      position: fixed; left: 50%; bottom: 1rem; transform: translate(-50%, 140%);
+      background: var(--text); color: var(--bg); padding: 0.65rem 1rem; border-radius: 10px;
+      font-size: 0.88rem; font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+      z-index: 10000; max-width: min(440px, 92vw); text-align: center; pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease; opacity: 0;
+    }
+    .toast-banner.visible { transform: translate(-50%, 0); opacity: 1; }
+    .toast-banner.success { background: var(--sage); color: #fff; }
+    .toast-banner.warn { background: var(--accent); color: #fff; }
     .print-title { display: none; }
+    /* MOBILE / IPHONE 8 ERGONOMICS */
     @media (max-width: 600px) {
-      #tripMap { height: 400px; }
-      .plate-grid, .alpha-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
-      .bingo-cell { font-size: 0.62rem; padding: 0.2rem; }
-      nav.tabs button { padding: 0.55rem 0.68rem; font-size: 0.83rem; }
+      header { padding: 0.8rem 0.9rem 0.7rem; }
+      header h1 { font-size: 1.32rem; }
+      .family-bar { padding: 0.45rem 0.9rem; }
+      nav.tabs { padding: 0.3rem 0.5rem 0; justify-content: space-between; }
+      nav.tabs button { padding: 0.6rem 0.55rem; font-size: 0.86rem; flex: 1; text-align: center; }
+      main { padding: 0.85rem 0.85rem 3.5rem; }
+      .btn { min-height: 44px; padding: 0.5rem 0.78rem; }
+      .btn-sm { min-height: 40px; padding: 0.4rem 0.66rem; font-size: 0.82rem; }
+      .mobile-only-toggle { display: inline-flex; }
+      .mobile-collapse { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 0.65rem; }
+      .mobile-collapse.open { display: flex; }
+      .mobile-collapse select { width: 100%; }
+      #tripMap { height: 390px; }
+      .plate-grid, .alpha-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+      .bingo-grid { gap: 0.28rem; }
+      .bingo-cell { min-height: 62px; font-size: 0.76rem; padding: 0.28rem 0.16rem; }
+    }
+    @media (max-width: 520px) {
+      .form-row-2 { grid-template-columns: 1fr; }
+      .who-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media print {
       @page { margin: 0.85in; }
-      header, .family-bar, nav.tabs, .controls-row, .diary-actions, .note-form, .diary-helper-note { display: none !important; }
+      header, .family-bar, nav.tabs, .controls-row, .diary-edit-btn, .note-form, .diary-helper-note, .toast-banner { display: none !important; }
       body { background: #fff; color: #111; }
       .print-title { display: block; margin-bottom: 1.25rem; border-bottom: 2px solid #222; padding-bottom: 0.5rem; }
       .diary-entry { box-shadow: none; break-inside: avoid; border-color: #ccc; }
@@ -272,10 +334,10 @@
 <header>
   <div>
     <h1>Trans-Pecos Field Guide</h1>
-    <div class="header-sub mono">Fort Davis Hub · Dec 27, 2026 – Jan 1, 2027 · Burnet Caravan</div>
+    <div class="header-sub mono">Fort Davis · Dec 27, 2026 – Jan 1, 2027</div>
   </div>
   <div class="header-actions">
-    <button class="btn btn-accent" id="openHouseErBtn" type="button">🏠 House & ER</button>
+    <button class="btn btn-accent" id="openHouseErBtn" type="button">🏠 House Codes & ER</button>
     <button class="btn" id="openSuggestBtn" type="button">+ Suggest</button>
     <button class="btn" id="themeToggle" type="button">☾ Dark</button>
   </div>
@@ -296,6 +358,7 @@
   </select>
   <button class="btn btn-sm" id="refreshSyncBtn" type="button">↻ Sync</button>
   <span id="queueBadge" class="queue-pill mono"></span>
+  <span id="gpsActiveBadge" class="gps-pill mono"></span>
   <span id="syncStatus" class="mono" style="color:var(--muted);">Offline cache ready</span>
 </div>
 
@@ -308,10 +371,13 @@
 </nav>
 
 <main>
-  <!-- 1. EXPLORE (INCLUDES DRIVE ROUTE + STARRED FILTER + VISITED TRACKING) -->
+  <!-- 1. EXPLORE (COMPACT ABOVE-THE-FOLD ON IPHONE 8) -->
   <section id="tab-explore" class="panel active">
     <div class="controls-row">
-      <input type="text" id="searchInput" placeholder="Search places, towns, food, trails…" style="flex:1; min-width:185px;" />
+      <input type="text" id="searchInput" placeholder="Search places, food, trails…" style="flex:1; min-width:165px;" />
+      <button class="btn btn-toggle mobile-only-toggle" type="button" id="exploreFiltersToggle">Filters & Sort ▾</button>
+    </div>
+    <div id="exploreFiltersBox" class="mobile-collapse">
       <select id="categoryFilter">
         <option value="ALL">All Categories</option>
         <option value="Hikes & Nature">Hikes & Nature</option>
@@ -333,15 +399,18 @@
     </div>
     <div class="count-bar">
       <span id="exploreCount" class="mono"></span>
-      <span id="gpsStatusText" class="mono">Tap Details → for photos, trails, Maps link, notes & stories</span>
+      <span id="gpsStatusText" class="mono">Tap Details → for trails, photos, Maps & notes</span>
     </div>
     <div class="grid" id="exploreGrid"></div>
   </section>
 
-  <!-- 2. MAP -->
+  <!-- 2. MAP (BATTERY-SAFE GPS + COLLAPSIBLE LAYERS) -->
   <section id="tab-map" class="panel">
-    <div class="map-layers">
-      <button class="btn btn-accent btn-sm" type="button" id="gpsToggleBtn">📍 Track My Location</button>
+    <div class="controls-row">
+      <button class="btn btn-accent" type="button" id="gpsToggleBtn">📍 Track My Location</button>
+      <button class="btn btn-toggle mobile-only-toggle" type="button" id="mapLayersToggle">Map Layers ▾</button>
+    </div>
+    <div id="mapLayersBox" class="map-layers mobile-collapse">
       <label><input type="checkbox" class="layer-toggle" value="Home Base" checked> Home</label>
       <label><input type="checkbox" class="layer-toggle" value="Hikes & Nature" checked> Hikes</label>
       <label><input type="checkbox" class="layer-toggle" value="Astronomy & Aviation" checked> Astronomy</label>
@@ -353,19 +422,22 @@
       <label><input type="checkbox" class="layer-toggle" value="Services" checked> Services</label>
     </div>
     <div class="controls-row">
-      <select id="routeFrom"></select>
+      <select id="routeFrom" style="flex:1; min-width:140px;"></select>
       <span class="mono">→</span>
-      <select id="routeTo"></select>
-      <button class="btn" type="button" id="calcRouteBtn">Calculate Distance</button>
+      <select id="routeTo" style="flex:1; min-width:140px;"></select>
+      <button class="btn" type="button" id="calcRouteBtn">Distance</button>
       <span id="routeResult" class="mono" style="color:var(--muted);"></span>
     </div>
     <div id="tripMap"></div>
   </section>
 
-  <!-- 3. PASSENGER READER STORIES -->
+  <!-- 3. PASSENGER READER STORIES (COLLAPSIBLE ACCORDION) -->
   <section id="tab-stories" class="panel">
     <div class="controls-row">
-      <input type="text" id="storySearchInput" placeholder="Filter 23 read-aloud stories…" style="flex:1; min-width:190px;" />
+      <input type="text" id="storySearchInput" placeholder="Search 23 read-aloud stories…" style="flex:1; min-width:165px;" />
+      <button class="btn btn-toggle mobile-only-toggle" type="button" id="storyFiltersToggle">Filters & Text ▾</button>
+    </div>
+    <div id="storyFiltersBox" class="mobile-collapse">
       <select id="storyTopicFilter">
         <option value="ALL">All Topics (23)</option>
         <option value="History">History & Indian Wars</option>
@@ -377,83 +449,64 @@
       </select>
       <button class="btn btn-toggle" type="button" id="storyStarredBtn">★ Starred</button>
       <button class="btn btn-toggle" type="button" id="storyUnreadBtn">Unread Only</button>
-      <div style="display:inline-flex; gap:0.25rem;">
+      <div style="display:inline-flex; gap:0.35rem;">
         <button class="btn btn-sm" type="button" id="fontDecBtn" title="Smaller text">A−</button>
         <button class="btn btn-sm" type="button" id="fontIncBtn" title="Larger text">A+</button>
       </div>
     </div>
     <div class="count-bar">
       <span id="storiesCount" class="mono"></span>
-      <span class="mono">Mark stories ✓ Read as you finish them in the minivan</span>
+      <span class="mono">Tap Read Aloud ▾ on any story to open it</span>
     </div>
     <div id="storiesGrid"></div>
   </section>
 
-  <!-- 4. CAR GAMES (INDIVIDUAL + COMBINED SCOREBOARDS & DAILY TRIVIA SHOWDOWN) -->
+  <!-- 4. CAR GAMES (GAMES FIRST + COMPACT TOP-3 SCOREBOARDS BELOW) -->
   <section id="tab-games" class="panel">
     <div class="controls-row" style="justify-content:space-between;">
-      <div>
+      <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
         <label for="gameDateInput" class="mono" style="color:var(--muted);">Game Day:</label>
         <input type="date" id="gameDateInput" />
       </div>
-      <div class="mono" style="color:var(--muted);">Daily totals reset each day · Trip Overall sums the whole week</div>
+      <div class="mono" style="color:var(--muted);">Daily scores reset each morning</div>
     </div>
 
-    <div class="scope-bar" id="scoreScopeBar">
-      <span class="mono" style="color:var(--muted);">Scoreboard:</span>
-      <button class="btn btn-sm btn-toggle active" data-scope="all" type="button">All Games</button>
-      <button class="btn btn-sm btn-toggle" data-scope="plates" type="button">Plates</button>
-      <button class="btn btn-sm btn-toggle" data-scope="wildlife" type="button">Wildlife</button>
-      <button class="btn btn-sm btn-toggle" data-scope="alpha" type="button">Alphabet</button>
-      <button class="btn btn-sm btn-toggle" data-scope="bingo" type="button">Bingo</button>
-      <button class="btn btn-sm btn-toggle" data-scope="trivia" type="button">Trivia</button>
-    </div>
-
-    <div class="grid" style="margin-bottom:1.1rem;">
-      <div class="card">
-        <h3 id="dailyScoreTitle">Today's Scoreboard</h3>
-        <div id="dailyLeaderboard" style="margin-top:0.35rem;"></div>
-      </div>
-      <div class="card">
-        <h3 id="overallScoreTitle">Trip Overall Leaderboard</h3>
-        <div id="overallLeaderboard" style="margin-top:0.35rem;"></div>
-      </div>
-    </div>
+    <div id="miniLeaderBar" class="mini-leader-bar"></div>
 
     <div class="game-subnav" id="gameSubnav">
       <button class="btn active" data-game="plates" type="button">License Plates</button>
-      <button class="btn" data-game="wildlife" type="button">Wildlife Scavenger</button>
-      <button class="btn" data-game="alpha" type="button">Alphabet Race</button>
-      <button class="btn" data-game="bingo" type="button">Road-Trip Bingo</button>
-      <button class="btn" data-game="trivia" type="button">Daily Trivia Showdown</button>
+      <button class="btn" data-game="wildlife" type="button">Wildlife</button>
+      <button class="btn" data-game="alpha" type="button">A–Z Race</button>
+      <button class="btn" data-game="bingo" type="button">Bingo</button>
+      <button class="btn" data-game="trivia" type="button">Daily Trivia</button>
     </div>
 
     <div id="game-plates" class="game-section active">
       <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
-        <strong>1 pt:</strong> Continental U.S. out-of-state · <strong>2 pts:</strong> Alaska, Hawaii, Canada, Mexico · <strong>3 pts:</strong> International / Other
+        <strong>1 pt:</strong> Out-of-state U.S. <em>(Texas doesn't count!)</em> · <strong>2 pts:</strong> AK, HI, Canada, Mexico · <strong>3 pts:</strong> International / Other
       </p>
       <div class="controls-row">
-        <input type="text" id="customPlateInput" placeholder="Log a 3-pt international/other plate (e.g., Germany, Diplomatic)" style="flex:1; min-width:220px;" />
+        <input type="text" id="customPlateInput" placeholder="3-pt plate (e.g., Germany, Diplomatic)" style="flex:1; min-width:190px;" />
         <button class="btn btn-accent" type="button" id="addCustomPlateBtn">+ Add 3 pt</button>
       </div>
       <div class="plate-grid" id="plateGrid"></div>
     </div>
 
     <div id="game-wildlife" class="game-section">
-      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Spot desert wildlife from the road! Tap to claim points for the day (reference photos load on Wi-Fi and cache offline).</p>
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Tap any desert animal or landmark spotted from the road to claim points for the day.</p>
       <div class="grid" id="wildlifeGrid"></div>
     </div>
 
     <div id="game-alpha" class="game-section">
       <div id="alphaRoundBanner" class="round-banner"></div>
-      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Claim letters A–Z on road signs, billboards, or marquees (no license plates). <strong>1 pt/letter</strong>. Clearing all 26 letters awards a <strong>+5 pt closer bonus</strong> and starts a fresh round for everyone!</p>
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Claim letters A–Z on road signs or marquees (no license plates). <strong>1 pt/letter</strong>; clearing the 26th letter wins a <strong>+5 pt bonus</strong> and starts a fresh round!</p>
       <div class="alpha-grid" id="alphaGrid"></div>
     </div>
 
     <div id="game-bingo" class="game-section">
       <div id="bingoRoundBanner" class="round-banner"></div>
       <div class="controls-row" style="justify-content:space-between;">
-        <span style="font-size:0.86rem; color:var(--muted);">5 in a row wins <strong>+5 pts</strong> and deals a fresh board to everyone on Sync.</span>
+        <span style="font-size:0.86rem; color:var(--muted);">5 in a row wins <strong>+5 pts</strong> and deals a fresh board on Sync.</span>
         <button class="btn btn-accent" type="button" id="claimBingoBtn">★ Claim Bingo (+5 pts)</button>
       </div>
       <div class="bingo-grid" id="bingoGrid"></div>
@@ -462,7 +515,7 @@
     <div id="game-trivia" class="game-section">
       <div id="triviaModeBanner" class="round-banner"></div>
       <div class="controls-row" style="justify-content:space-between;">
-        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+        <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
           <label for="triviaDaySelect" class="mono" style="color:var(--muted);">Daily Deck:</label>
           <select id="triviaDaySelect">
             <option value="2026-12-27">Day 1 (Dec 27) · Road to the Desert</option>
@@ -473,12 +526,37 @@
             <option value="2027-01-01">Day 6 (Jan 1) · Grand West Texas Finale</option>
           </select>
         </div>
-        <button class="btn btn-toggle" type="button" id="quizmasterToggle">🎙 Quizmaster Mode (Hide Spoilers)</button>
+        <button class="btn btn-toggle" type="button" id="quizmasterToggle">🎙 Quizmaster Mode</button>
       </div>
       <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
-        <strong>1st try:</strong> +3 pts (+1 ⚡ First-to-Solve bonus!) · <strong>2nd try:</strong> +1 pt · <strong>Q6 Daily Double:</strong> +5 pts / +2 pts. Each question can only be answered once per player across the whole trip!
+        <strong>1st try:</strong> +3 pts (+1 ⚡ First-to-Solve!) · <strong>2nd try:</strong> +1 pt · <strong>Q6 Daily Double:</strong> +5 / +2 pts. One finished attempt per player for the whole trip.
       </p>
       <div id="triviaContainer"></div>
+    </div>
+
+    <div id="scoreboardsAnchor" class="scoreboards-wrap">
+      <div class="scope-bar" id="scoreScopeBar">
+        <span class="mono" style="color:var(--muted);">Scoreboard:</span>
+        <button class="btn btn-sm btn-toggle active" data-scope="all" type="button">All Games</button>
+        <button class="btn btn-sm btn-toggle" data-scope="plates" type="button">Plates</button>
+        <button class="btn btn-sm btn-toggle" data-scope="wildlife" type="button">Wildlife</button>
+        <button class="btn btn-sm btn-toggle" data-scope="alpha" type="button">A–Z</button>
+        <button class="btn btn-sm btn-toggle" data-scope="bingo" type="button">Bingo</button>
+        <button class="btn btn-sm btn-toggle" data-scope="trivia" type="button">Trivia</button>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3 id="dailyScoreTitle">Today's Scoreboard</h3>
+          <div id="dailyLeaderboard" style="margin-top:0.35rem;"></div>
+        </div>
+        <div class="card">
+          <h3 id="overallScoreTitle">Trip Overall Leaderboard</h3>
+          <div id="overallLeaderboard" style="margin-top:0.35rem;"></div>
+        </div>
+      </div>
+      <div style="margin-top:0.65rem; text-align:center;">
+        <button class="btn btn-sm" type="button" id="toggleAllScoresBtn">Show all 9 players ▾</button>
+      </div>
     </div>
   </section>
 
@@ -501,18 +579,27 @@
       </div>
     </div>
     <p class="diary-helper-note" style="font-size:0.85rem; color:var(--muted); margin-top:0;">
-      Louise or anyone can log stops, funny minivan quotes, or highlights—and everyone else can tap <strong>+ Add my take</strong> under any entry to add their own memory. Each day automatically recaps the day's Car Game winners.
+      Log stops, funny minivan quotes, or highlights—everyone else can add their own memory right underneath. <em>iPhone PDF tip:</em> tap <strong>Print / Save PDF</strong>, then pinch outward on the preview to save or share a PDF.
     </p>
     <div id="diaryTimeline"></div>
   </section>
 </main>
 
-<!-- HOUSE & ESSENTIALS MODAL (ALWAYS ONE TAP AWAY) -->
+<!-- FIRST-OPEN IDENTITY PICKER -->
+<div id="whoModal" class="modal-backdrop">
+  <div class="modal-card" style="width:min(440px, 94vw); text-align:center;">
+    <h3>Welcome to the Field Guide!</h3>
+    <p style="margin:0; font-size:0.9rem; color:var(--muted);">Tap your name so your stars, game points, and diary entries save under you. (You can switch anytime at the top.)</p>
+    <div id="whoGrid" class="who-grid"></div>
+  </div>
+</div>
+
+<!-- HOUSE CODES & ESSENTIALS MODAL -->
 <div id="houseErModal" class="modal-backdrop">
   <div class="modal-card" style="width:min(580px, 96vw);">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3>🏠 Home Base & Essentials</h3>
-      <button class="btn btn-sm" type="button" id="closeHouseErBtn">✕</button>
+      <h3>🏠 House Codes & Essentials</h3>
+      <button class="btn btn-sm" type="button" id="closeHouseErBtn">Close ✕</button>
     </div>
     <div id="houseErBody" style="display:grid; gap:0.75rem;"></div>
   </div>
@@ -542,29 +629,51 @@
   </form>
 </div>
 
-<!-- DIARY ADD / EDIT MODAL -->
+<!-- DIARY ADD / EDIT MODAL (DELETE SAFELY TUCKED INSIDE EDIT MODE) -->
 <div id="diaryModal" class="modal-backdrop">
   <form id="diaryForm" class="modal-card">
     <h3 id="diaryModalTitle">Add Trip Diary Entry</h3>
     <input type="hidden" name="editId" id="diaryEditId" value="" />
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-      <input type="date" name="date" id="diaryDateInput" required />
-      <input type="time" name="time" id="diaryTimeInput" />
+    <div class="form-row-2">
+      <div>
+        <label class="form-label" for="diaryDateInput">Date</label>
+        <input type="date" name="date" id="diaryDateInput" required />
+      </div>
+      <div>
+        <label class="form-label" for="diaryTimeInput">Time</label>
+        <input type="time" name="time" id="diaryTimeInput" />
+      </div>
     </div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-      <select name="entryType" id="diaryTypeInput">
-        <option value="Stop">📍 Stop / Visit</option>
-        <option value="Funny Quote">💬 Funny Quote</option>
-        <option value="Wildlife">🦌 Wildlife Sighting</option>
-        <option value="Meal">🌮 Great Meal</option>
-        <option value="Highlight">★ Trip Highlight</option>
-      </select>
-      <input type="text" name="location" id="diaryLocationInput" placeholder="Location (e.g., Fort Davis)" />
+    <div class="form-row-2">
+      <div>
+        <label class="form-label" for="diaryTypeInput">Entry Type</label>
+        <select name="entryType" id="diaryTypeInput">
+          <option value="Stop">📍 Stop / Visit</option>
+          <option value="Funny Quote">💬 Funny Quote</option>
+          <option value="Wildlife">🦌 Wildlife Sighting</option>
+          <option value="Meal">🌮 Great Meal</option>
+          <option value="Highlight">★ Trip Highlight</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="diaryLocationInput">Location</label>
+        <input type="text" name="location" id="diaryLocationInput" placeholder="e.g., Fort Davis" />
+      </div>
     </div>
-    <input type="text" name="title" id="diaryTitleInput" placeholder="Stop or moment title (e.g., Julian's quote at the Observatory)" required />
-    <textarea name="entry" id="diaryTextInput" rows="4" placeholder="What happened? Who said something funny? What did we see?" required></textarea>
-    <input type="url" name="photoLink" id="diaryPhotoInput" placeholder="Optional Google Photos link (or leave blank if using shared album)" />
-    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+    <div>
+      <label class="form-label" for="diaryTitleInput">Title</label>
+      <input type="text" name="title" id="diaryTitleInput" placeholder="e.g., Sunset at McDonald Observatory" required />
+    </div>
+    <div>
+      <label class="form-label" for="diaryTextInput">Journal Entry</label>
+      <textarea name="entry" id="diaryTextInput" rows="4" placeholder="What happened? Who said something funny? What did we see?" required></textarea>
+    </div>
+    <div>
+      <label class="form-label" for="diaryPhotoInput">Optional Photo Link</label>
+      <input type="url" name="photoLink" id="diaryPhotoInput" placeholder="Optional Google Photos link" />
+    </div>
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end; flex-wrap:wrap; align-items:center;">
+      <button class="btn btn-danger" type="button" id="deleteDiaryModalBtn" style="display:none; margin-right:auto;">Delete Entry</button>
       <button class="btn" type="button" id="closeDiaryBtn">Cancel</button>
       <button class="btn btn-accent" type="submit">Save Entry</button>
     </div>
@@ -579,12 +688,15 @@
         <h3 id="detailTitle"></h3>
         <div id="detailMeta" class="mono" style="color:var(--muted); margin-top:0.15rem;"></div>
       </div>
-      <button class="btn btn-sm" type="button" id="closeDetailBtn">✕</button>
+      <button class="btn btn-sm" type="button" id="closeDetailBtn">Close ✕</button>
     </div>
-    <div id="detailBody" style="font-size:0.9rem; line-height:1.55;"></div>
+    <div id="detailBody" style="font-size:0.92rem; line-height:1.58;"></div>
     <div id="detailFooter" class="card-footer" style="border-top:1px solid var(--border); padding-top:0.65rem;"></div>
   </div>
 </div>
+
+<!-- BOTTOM TOAST BANNER -->
+<div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
 <script>
 // === 1. CONFIGURATION & CONSTANTS ===
@@ -949,7 +1061,7 @@ const BASE_PLACES = [
     ],
     links: [{ label: 'TPWD Big Bend Ranch SP', url: 'https://tpwd.texas.gov/state-parks/big-bend-ranch' }]
   },
-  // BURNET -> FORT DAVIS DRIVE ROUTE STOPS (MERGED INTO EXPLORE & MAP)
+  // BURNET -> FORT DAVIS DRIVE ROUTE STOPS
   {
     id: 'route-burnet', title: 'Burnet Caravan Start', town: 'Burnet, TX', dist: '~360 mi E', houseMi: 360,
     category: 'Drive Route', lat: 30.7582, lng: -98.2284, wikiTitle: 'Inks_Lake_State_Park',
@@ -971,7 +1083,7 @@ const BASE_PLACES = [
     category: 'Drive Route', lat: 30.8927, lng: -102.8794, wikiTitle: 'Paisano_Pete',
     summary: 'Last major fuel/grocery stop (~295 mi west of Burnet) before turning south on TX-17/TX-118 into the Davis Mountains.'
   },
-  // SERVICES (SHOWN IN HEADER "🏠 HOUSE & ER" MODAL & ON MAP)
+  // SERVICES (SHOWN IN HEADER "🏠 HOUSE CODES & ER" MODAL & ON MAP)
   {
     id: 'big-bend-regional', title: 'Big Bend Regional Medical Center (ER)', town: 'Alpine', dist: '26 mi', houseMi: 26,
     category: 'Services', lat: 30.3578, lng: -103.6798,
@@ -1254,7 +1366,7 @@ STORIES.forEach(s => {
   });
 });
 
-// === 4. CAR GAMES DATA (PLATES, WILDLIFE WITH ID PHOTOS, BINGO, 36-QUESTION DAILY TRIVIA BANK) ===
+// === 4. CAR GAMES DATA (PLATES, WILDLIFE WITH ID PHOTOS, SHORT IPHONE-FRIENDLY BINGO, 36-QUESTION DAILY TRIVIA) ===
 const PLATE_LIST = [
   { name: 'Alaska', pts: 2 }, { name: 'Hawaii', pts: 2 }, { name: 'Canada', pts: 2 }, { name: 'Mexico', pts: 2 },
   { name: 'Alabama', pts: 1 }, { name: 'Arizona', pts: 1 }, { name: 'Arkansas', pts: 1 }, { name: 'California', pts: 1 },
@@ -1290,12 +1402,12 @@ const WILDLIFE_ITEMS = [
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 const BINGO_POOL = [
-  'Pronghorn crossing', 'Ocotillo cane', 'Pumpjack', 'Wind turbine farm', 'Border Patrol sign',
-  'Vintage pickup', 'Roadrunner', 'Star Party sign', 'Prada Marfa mention', 'Dip warning sign',
-  'Train crossing', 'Stone chimney ruin', 'Hawk on fence', 'RV towing a Jeep', 'Water tower',
-  'Horse trailer', 'Historical marker', 'Canyon overlook', 'Desert wash', 'Solar panels',
-  'Ranch gate arch', 'Yucca stalk', 'Speed limit 75/80', 'Texas state flag', 'Adobe building',
-  'Cattle guard', 'Mule deer', 'Cactus in yard', 'Old windmill', 'Railroad trestle'
+  'Pronghorn', 'Ocotillo', 'Pumpjack', 'Wind Turbine', 'Border Patrol',
+  'Old Pickup', 'Roadrunner', 'Star Sign', 'Prada Marfa', 'Dip Sign',
+  'Rail Crossing', 'Stone Ruin', 'Fence Hawk', 'RV + Jeep', 'Water Tower',
+  'Horse Trailer', 'History Sign', 'Overlook', 'Dry Wash', 'Solar Panels',
+  'Ranch Arch', 'Yucca Stalk', '75 / 80 MPH', 'Texas Flag', 'Adobe Wall',
+  'Cattle Guard', 'Mule Deer', 'Yard Cactus', 'Windmill', 'Train Bridge'
 ];
 
 const TRIVIA_DECKS = {
@@ -1547,7 +1659,7 @@ const TRIVIA_DECKS = {
   }
 };
 
-// === 5. UTILITIES, HTML ESCAPING & OFFLINE SYNC ENGINE ===
+// === 5. UTILITIES, TOASTS, IDENTITY PICKER & OFFLINE SYNC ENGINE ===
 function escHTML(str) {
   return String(str == null ? '' : str)
     .replace(/&/g, '\x26amp;')
@@ -1560,6 +1672,16 @@ function escHTML(str) {
 function safeURL(url) {
   const s = String(url || '').trim();
   return /^https?:\/\//i.test(s) ? s : '';
+}
+
+let toastTimer = null;
+function showToast(msg, type = '') {
+  const el = document.getElementById('toastBanner');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'toast-banner visible' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.remove('visible'); }, 3200);
 }
 
 let familyState = { stars: [], notes: [], suggestions: [], gameLog: [], diary: [], syncedAt: null };
@@ -1594,6 +1716,25 @@ const userSelect = document.getElementById('familyUser');
 const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
 if (savedUser && FAMILY_MEMBERS.includes(savedUser)) userSelect.value = savedUser;
 function getActiveUser() { return userSelect.value; }
+
+function initIdentityGate() {
+  if (savedUser && FAMILY_MEMBERS.includes(savedUser)) return;
+  const grid = document.getElementById('whoGrid');
+  const modal = document.getElementById('whoModal');
+  if (!grid || !modal) return;
+  grid.innerHTML = FAMILY_MEMBERS.map(name =>
+    `<button type="button" class="btn who-btn" onclick="selectInitialUser('${escHTML(name)}')">${escHTML(name)}</button>`
+  ).join('');
+  modal.classList.add('open');
+}
+
+function selectInitialUser(name) {
+  userSelect.value = name;
+  try { localStorage.setItem(STORAGE_KEYS.USER, name); } catch (_) {}
+  document.getElementById('whoModal').classList.remove('open');
+  renderAllViews();
+  showToast(`Viewing as ${name}`, 'success');
+}
 
 function setStatus(msg) {
   const el = document.getElementById('syncStatus');
@@ -1775,7 +1916,7 @@ function wikiImgTag(wikiTitle, altText, cls = 'detail-img', showCaption = true) 
   `;
 }
 
-// === 7. GEO, STARS, NOTES & VISITED HELPERS ===
+// === 7. GEO, BATTERY-SAFE LOCATION, STARS, NOTES & FORGIVING VISITED MATCHING ===
 function haversineMiles(lat1, lon1, lat2, lon2) {
   const R = 3958.8, toRad = d => (d * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
@@ -1818,22 +1959,52 @@ function getNotesForPlace(placeId) {
   return (familyState.notes || []).filter(n => String(n.placeId) === String(placeId));
 }
 
-function getVisitedPlaceTitles() {
-  const set = new Set();
-  (familyState.diary || []).forEach(d => {
-    const clean = String(d.title || '').replace(/^\[[^\]]+\]\s*/, '').trim().toLowerCase();
-    if (clean) set.add(clean);
-  });
-  return set;
+function normalizePlaceText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/^\[[^\]]+\]\s*/, '')
+    .replace(/['’"“”]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getVisitedDiaryTitles() {
+  return (familyState.diary || [])
+    .map(d => normalizePlaceText(d.title))
+    .filter(Boolean);
+}
+
+function isPlaceVisited(place, normalizedDiaryTitles) {
+  if (!normalizedDiaryTitles || !normalizedDiaryTitles.length) return false;
+  const rawTitle = String(place.title || '');
+  const fullNorm = normalizePlaceText(rawTitle);
+  if (!fullNorm) return false;
+
+  const noParens = normalizePlaceText(rawTitle.replace(/\([^)]*\)/g, ''));
+  const beforeSplit = normalizePlaceText(rawTitle.split(/[&:]/)[0].replace(/\([^)]*\)/g, ''));
+
+  const keys = [fullNorm];
+  if (noParens && noParens.length >= 6 && !keys.includes(noParens)) keys.push(noParens);
+  if (beforeSplit && beforeSplit.length >= 10 && !keys.includes(beforeSplit)) keys.push(beforeSplit);
+
+  return normalizedDiaryTitles.some(dt =>
+    keys.some(k => dt === k || dt.includes(k))
+  );
 }
 
 async function toggleStar(placeId) {
   const person = getActiveUser();
   const idx = familyState.stars.findIndex(s => String(s.placeId) === String(placeId) && s.person === person);
+  const nowStarred = idx < 0;
   if (idx >= 0) familyState.stars.splice(idx, 1);
   else familyState.stars.push({ placeId, person, timestamp: new Date().toISOString() });
   saveLocalCache();
   renderAllViews();
+  if (openDetailPlaceId && String(openDetailPlaceId) === String(placeId)) {
+    renderDetailModalFooter(placeId);
+  }
+  showToast(nowStarred ? `★ Starred by ${person}` : `Removed star for ${person}`);
   await postFamilyAction({ action: 'toggleStar', placeId, person });
 }
 
@@ -1847,38 +2018,59 @@ async function addNote(placeId, text) {
   if (openDetailPlaceId && String(openDetailPlaceId) === String(placeId)) {
     renderDetailModalNotes(placeId);
   }
+  showToast('Note posted!', 'success');
   await postFamilyAction({ action: 'addNote', placeId, person, note });
 }
 
 function requestUserLocation(onSuccess) {
-  if (!navigator.geolocation) { alert('Geolocation is not supported on this device.'); return; }
+  if (!navigator.geolocation) { showToast('Location is not supported on this device.', 'warn'); return; }
   const btn = document.getElementById('locateMeBtn');
   btn.textContent = '📍 Locating…';
   navigator.geolocation.getCurrentPosition(pos => {
     userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    btn.textContent = '📍 Refresh My Distance';
-    document.getElementById('gpsStatusText').textContent = 'Showing est. road distance from Fort Davis House & from you';
+    btn.textContent = '📍 Refresh Distance';
+    document.getElementById('gpsStatusText').textContent = 'Showing est. road distance from house & from you';
     renderAllViews();
+    showToast('Updated distances from your location', 'success');
     if (typeof onSuccess === 'function') onSuccess();
   }, () => {
     btn.textContent = '📍 Distance From Me';
-    alert('Location permission denied or unavailable.');
-  }, { enableHighAccuracy: true, timeout: 10000 });
+    showToast('Location permission denied or unavailable.', 'warn');
+  }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 });
 }
 document.getElementById('locateMeBtn').addEventListener('click', () => requestUserLocation());
 
-// === 8. TAB NAVIGATION & DEEP JUMP ===
+// === 8. TAB NAVIGATION, MOBILE DRAWERS & DEEP JUMP ===
+function wireMobileCollapse(toggleId, boxId, closedLabel, openLabel) {
+  const btn = document.getElementById(toggleId);
+  const box = document.getElementById(boxId);
+  if (!btn || !box) return;
+  btn.addEventListener('click', () => {
+    const isOpen = box.classList.toggle('open');
+    btn.classList.toggle('active', isOpen);
+    btn.textContent = isOpen ? openLabel : closedLabel;
+  });
+}
+wireMobileCollapse('exploreFiltersToggle', 'exploreFiltersBox', 'Filters & Sort ▾', 'Hide Filters ▴');
+wireMobileCollapse('mapLayersToggle', 'mapLayersBox', 'Map Layers ▾', 'Hide Layers ▴');
+wireMobileCollapse('storyFiltersToggle', 'storyFiltersBox', 'Filters & Text ▾', 'Hide Filters ▴');
+
 function switchTab(tabName) {
   document.querySelectorAll('#mainTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabName));
-  if (tabName === 'map') initTripMap();
-  if ((tabName === 'games' || tabName === 'diary' || tabName === 'explore') && navigator.onLine && Date.now() - lastSyncTime > 35000) {
+  if (tabName === 'map') {
+    initTripMap();
+  } else if (watchId !== null) {
+    stopMapGps('Map GPS paused to save battery');
+  }
+  if ((tabName === 'games' || tabName === 'diary' || tabName === 'explore') && navigator.onLine && Date.now() - lastSyncTime > 60000) {
     fetchFamilyData(true);
   }
 }
 
 function jumpToStory(storyId) {
   closeDetailModal();
+  expandedStories.add(storyId);
   switchTab('stories');
   document.getElementById('storySearchInput').value = '';
   document.getElementById('storyTopicFilter').value = 'ALL';
@@ -1890,14 +2082,14 @@ function jumpToStory(storyId) {
   setTimeout(() => {
     const el = document.getElementById('card-' + storyId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       el.classList.add('flash-highlight');
       setTimeout(() => el.classList.remove('flash-highlight'), 2200);
     }
   }, 60);
 }
 
-// === 9. HOUSE & ESSENTIALS MODAL ===
+// === 9. HOUSE CODES & ESSENTIALS MODAL ===
 function openHouseErModal() {
   const house = BASE_PLACES.find(p => p.id === 'ama-apas-home');
   const services = BASE_PLACES.filter(p => p.category === 'Services');
@@ -1911,8 +2103,8 @@ function openHouseErModal() {
       <div style="margin-top:0.45rem;"><strong>Front Gate Lockbox:</strong> <code>1601</code> (fence key inside—unlock & pull in)</div>
       <div><strong>House Door Code:</strong> <code>3899</code></div>
       <div style="margin-top:0.45rem;"><strong>Host:</strong> John Granado (Johnny) · <a class="map-link" href="tel:2819394948">281-939-4948</a></div>
-      <div style="margin-top:0.5rem; font-size:0.83rem; color:var(--muted);">From State St (Main St), drive past Fort Davis NHS and turn east onto Garrison St; beige corner home 1 block down.</div>
-      <div style="margin-top:0.6rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <div style="margin-top:0.5rem; font-size:0.84rem; color:var(--muted);">From State St (Main St), drive past Fort Davis NHS and turn east onto Garrison St; beige corner home 1 block down.</div>
+      <div style="margin-top:0.65rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
         <a class="map-link" href="${houseMaps}" target="_blank" rel="noopener">Open House in Google Maps →</a>
         <a class="map-link" href="tel:2819394948">Call Johnny →</a>
       </div>
@@ -1927,7 +2119,7 @@ function openHouseErModal() {
             <strong>${escHTML(s.title)}</strong>
             <span class="mono" style="color:var(--muted);">🏠 ${escHTML(s.dist)}${fromMe !== null ? ` · 📍 ~${formatMiles(fromMe)}` : ''}</span>
           </div>
-          <div style="font-size:0.84rem; color:var(--muted); margin-top:0.25rem;">${s.summary}</div>
+          <div style="font-size:0.86rem; color:var(--muted); margin-top:0.25rem;">${s.summary}</div>
           <div style="margin-top:0.45rem;">
             <a class="map-link" href="${gmaps}" target="_blank" rel="noopener">Open in Google Maps →</a>
           </div>
@@ -1967,6 +2159,27 @@ function renderDetailModalNotes(placeId) {
   `;
 }
 
+function renderDetailModalFooter(placeId) {
+  const p = getAllPlaces().find(x => String(x.id) === String(placeId));
+  if (!p) return;
+  const me = getActiveUser();
+  const stars = getStarsForPlace(p.id);
+  const iStarred = stars.includes(me);
+  const gmapsLink = p.lat && p.lng
+    ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`
+    : (p.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.title + ' ' + p.town)}`);
+
+  document.getElementById('detailFooter').innerHTML = `
+    <a class="map-link" href="${gmapsLink}" target="_blank" rel="noopener">Open in Google Maps →</a>
+    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+      <button class="btn btn-sm ${iStarred ? 'btn-toggle active' : ''}" type="button" onclick="toggleStar('${escHTML(p.id)}')">
+        ${iStarred ? `★ Starred (${stars.length})` : `☆ Star (${stars.length})`}
+      </button>
+      <button class="btn btn-sm btn-accent" type="button" onclick="closeDetailModal(); if(typeof openDiaryForPlace==='function') openDiaryForPlace('${escHTML(p.id)}')">+ Log to Diary</button>
+    </div>
+  `;
+}
+
 function openPlaceDetail(placeId) {
   const p = getAllPlaces().find(x => String(x.id) === String(placeId));
   if (!p) return;
@@ -1974,9 +2187,6 @@ function openPlaceDetail(placeId) {
 
   const fromMe = getRoadMilesFrom(userCoords, p);
   const linkedStories = STORIES_BY_PLACE[p.id] || [];
-  const gmapsLink = p.lat && p.lng
-    ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`
-    : (p.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.title + ' ' + p.town)}`);
 
   document.getElementById('detailTitle').textContent = p.title;
   document.getElementById('detailMeta').innerHTML = `${escHTML(p.town)} · 🏠 ${escHTML(p.dist || '')} from house` +
@@ -1988,10 +2198,10 @@ function openPlaceDetail(placeId) {
     ${wikiImgTag(p.wikiTitle, p.title)}
     <p style="margin-top:0.25rem;">${p.overview || p.summary || ''}</p>
     ${p.hikes && p.hikes.length ? `<h4 style="margin:0.85rem 0 0.25rem;">Highlights & Trails</h4><ul class="detail-list">${p.hikes.map(h => `<li>${h}</li>`).join('')}</ul>` : ''}
-    ${p.tips ? `<p style="margin-top:0.75rem; padding:0.55rem 0.7rem; background:var(--surface-alt); border-radius:7px; font-size:0.85rem;"><strong>Trip Tip:</strong> ${p.tips}</p>` : ''}
+    ${p.tips ? `<p style="margin-top:0.75rem; padding:0.6rem 0.75rem; background:var(--surface-alt); border-radius:7px; font-size:0.88rem;"><strong>Trip Tip:</strong> ${p.tips}</p>` : ''}
     ${linkedStories.length ? `
       <div style="margin-top:0.85rem;">
-        <div class="mono" style="color:var(--muted); margin-bottom:0.3rem;">Related Passenger Reader Stories:</div>
+        <div class="mono" style="color:var(--muted); margin-bottom:0.35rem;">Related Passenger Reader Stories:</div>
         <div class="link-pill-row">
           ${linkedStories.map(s => `<button type="button" class="link-pill" onclick="jumpToStory('${escHTML(s.id)}')">📖 ${escHTML(s.title)}</button>`).join('')}
         </div>
@@ -2000,11 +2210,8 @@ function openPlaceDetail(placeId) {
     <div id="detailNotesContainer" class="notes-box" style="margin-top:0.85rem;"></div>
   `;
   renderDetailModalNotes(p.id);
+  renderDetailModalFooter(p.id);
 
-  document.getElementById('detailFooter').innerHTML = `
-    <a class="map-link" href="${gmapsLink}" target="_blank" rel="noopener">Open in Google Maps →</a>
-    <button class="btn" type="button" onclick="closeDetailModal(); if(typeof openDiaryForPlace==='function') openDiaryForPlace('${escHTML(p.id)}')">+ Log to Diary</button>
-  `;
   document.getElementById('detailModal').classList.add('open');
   applyWikiImagesToDOM();
 }
@@ -2019,14 +2226,14 @@ document.getElementById('starredOnlyBtn').addEventListener('click', () => {
   renderExploreView();
 });
 
-function renderCardHTML(p, visitedSet) {
+function renderCardHTML(p, diaryTitles) {
   const me = getActiveUser();
   const stars = getStarsForPlace(p.id);
   const iStarred = stars.includes(me);
   const notes = getNotesForPlace(p.id);
   const fromMe = getRoadMilesFrom(userCoords, p);
   const hikeCount = p.hikes && p.hikes.length ? p.hikes.length : 0;
-  const isVisited = visitedSet && visitedSet.has(String(p.title || '').trim().toLowerCase());
+  const visited = isPlaceVisited(p, diaryTitles);
   const showSecondAoBadge = p.atlasObscura && p.category !== 'Atlas Obscura';
   const catBadgeClass = p.category === 'Atlas Obscura' ? 'badge-ao' : (p.isSuggestion ? 'badge-accent' : '');
 
@@ -2042,16 +2249,18 @@ function renderCardHTML(p, visitedSet) {
           </div>
         </div>
         <div class="badge-group">
-          ${isVisited ? `<span class="badge badge-visited">✓ Visited</span>` : ''}
+          ${visited ? `<span class="badge badge-visited">✓ Visited</span>` : ''}
           ${showSecondAoBadge ? `<span class="badge badge-ao">Atlas Obscura</span>` : ''}
           <span class="badge ${catBadgeClass}">${escHTML(p.category)}</span>
         </div>
       </div>
       <p>${p.summary || ''}</p>
       <div class="star-row">
-        <button class="btn btn-sm" type="button" onclick="toggleStar('${escHTML(p.id)}')">${iStarred ? '★' : '☆'} ${stars.length}</button>
+        <button class="btn btn-sm ${iStarred ? 'btn-toggle active' : ''}" type="button" onclick="toggleStar('${escHTML(p.id)}')">
+          ${iStarred ? `★ Starred (${stars.length})` : `☆ Star (${stars.length})`}
+        </button>
         ${stars.map(name => `<span class="star-chip">${escHTML(name)}</span>`).join('')}
-        ${notes.length ? `<button class="btn btn-sm" type="button" onclick="openPlaceDetail('${escHTML(p.id)}')" title="View family notes">💬 ${notes.length}</button>` : ''}
+        ${notes.length ? `<button class="btn btn-sm" type="button" onclick="openPlaceDetail('${escHTML(p.id)}')" title="View family notes">💬 ${notes.length} note${notes.length > 1 ? 's' : ''}</button>` : ''}
       </div>
       <div class="card-footer">
         <button class="btn btn-sm btn-accent" type="button" onclick="openPlaceDetail('${escHTML(p.id)}')">${hikeCount ? `${hikeCount} highlights · ` : ''}Details →</button>
@@ -2065,7 +2274,7 @@ function renderExploreView() {
   const q = document.getElementById('searchInput').value.toLowerCase().trim();
   const cat = document.getElementById('categoryFilter').value;
   const sortMode = document.getElementById('sortFilter').value;
-  const visitedSet = getVisitedPlaceTitles();
+  const diaryTitles = getVisitedDiaryTitles();
   const explorePool = getAllPlaces().filter(p => p.category !== 'Services' && p.category !== 'Home Base');
 
   let items = explorePool
@@ -2077,16 +2286,33 @@ function renderExploreView() {
   else if (sortMode === 'me' && userCoords) items = [...items].sort((a, b) => (getRoadMilesFrom(userCoords, a) ?? 9999) - (getRoadMilesFrom(userCoords, b) ?? 9999));
   else if (sortMode === 'stars' || exploreStarredOnly) items = [...items].sort((a, b) => getStarsForPlace(b.id).length - getStarsForPlace(a.id).length);
 
-  const visitedCount = explorePool.filter(p => visitedSet.has(p.title.toLowerCase())).length;
+  const visitedCount = explorePool.filter(p => isPlaceVisited(p, diaryTitles)).length;
   document.getElementById('exploreCount').textContent =
     `Showing ${items.length} of ${explorePool.length} stops${visitedCount ? ` · ✓ ${visitedCount} visited` : ''}`;
-  document.getElementById('exploreGrid').innerHTML = items.map(p => renderCardHTML(p, visitedSet)).join('')
-    || `<p style="color:var(--muted);">${exploreStarredOnly ? 'No starred spots yet—tap ☆ on any card to build the family shortlist.' : 'No matching spots.'}</p>`;
+  document.getElementById('exploreGrid').innerHTML = items.map(p => renderCardHTML(p, diaryTitles)).join('')
+    || `<p style="color:var(--muted);">${exploreStarredOnly ? 'No starred spots yet—tap ☆ Star on any card to build the family shortlist.' : 'No matching spots.'}</p>`;
 }
 
-// === 11. PASSENGER READER (MARK AS READ + FONT SIZE + STARRED FILTER) ===
+// === 11. COLLAPSIBLE ACCORDION PASSENGER READER ===
 let readStories = new Set();
 try { readStories = new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.READ_STORIES) || '[]')); } catch (_) {}
+const expandedStories = new Set();
+
+function toggleStoryExpand(storyId) {
+  if (expandedStories.has(storyId)) expandedStories.delete(storyId);
+  else expandedStories.add(storyId);
+  const card = document.getElementById('card-' + storyId);
+  const btn = document.getElementById('expand-btn-' + storyId);
+  if (card && btn) {
+    const isOpen = expandedStories.has(storyId);
+    card.classList.toggle('expanded', isOpen);
+    btn.textContent = isOpen ? 'Hide Story ▴' : 'Read Aloud ▾';
+    btn.classList.toggle('btn-accent', !isOpen);
+    if (isOpen) applyWikiImagesToDOM();
+  } else {
+    renderStoriesView();
+  }
+}
 
 function toggleStoryRead(storyId) {
   if (readStories.has(storyId)) readStories.delete(storyId);
@@ -2095,15 +2321,15 @@ function toggleStoryRead(storyId) {
   renderStoriesView();
 }
 
-let storyFontSize = parseFloat(localStorage.getItem(STORAGE_KEYS.STORY_FONT) || '0.94');
+let storyFontSize = parseFloat(localStorage.getItem(STORAGE_KEYS.STORY_FONT) || '0.96');
 function applyStoryFontSize() {
-  storyFontSize = Math.min(1.28, Math.max(0.84, Number(storyFontSize.toFixed(2))));
+  storyFontSize = Math.min(1.32, Math.max(0.86, Number(storyFontSize.toFixed(2))));
   document.documentElement.style.setProperty('--story-font-size', `${storyFontSize}rem`);
   try { localStorage.setItem(STORAGE_KEYS.STORY_FONT, String(storyFontSize)); } catch (_) {}
 }
 applyStoryFontSize();
-document.getElementById('fontDecBtn').addEventListener('click', () => { storyFontSize -= 0.08; applyStoryFontSize(); });
-document.getElementById('fontIncBtn').addEventListener('click', () => { storyFontSize += 0.08; applyStoryFontSize(); });
+document.getElementById('fontDecBtn').addEventListener('click', () => { storyFontSize -= 0.08; applyStoryFontSize(); showToast('Smaller story text'); });
+document.getElementById('fontIncBtn').addEventListener('click', () => { storyFontSize += 0.08; applyStoryFontSize(); showToast('Larger story text'); });
 
 let storyStarredOnly = false;
 let storyUnreadOnly = false;
@@ -2124,41 +2350,51 @@ function renderStoryCardHTML(s) {
   const iStarred = stars.includes(me);
   const notes = getNotesForPlace(s.id);
   const isRead = readStories.has(s.id);
+  const isOpen = expandedStories.has(s.id);
   const relatedPlaces = (s.placeIds || []).map(pid => BASE_PLACES.find(p => p.id === pid)).filter(Boolean);
 
   return `
-    <article class="story-card ${isRead ? 'is-read' : ''}" id="card-${escHTML(s.id)}">
+    <article class="story-card ${isRead ? 'is-read' : ''} ${isOpen ? 'expanded' : ''}" id="card-${escHTML(s.id)}">
       <div class="story-header">
         <div>
           <h3>${escHTML(s.title)}</h3>
           <div class="mono" style="color:var(--muted);">${escHTML(s.meta)}</div>
         </div>
+        ${isRead ? `<span class="badge badge-visited">✓ Read</span>` : ''}
+      </div>
+      <div class="story-summary-actions">
+        <button id="expand-btn-${escHTML(s.id)}" class="btn btn-sm ${isOpen ? '' : 'btn-accent'}" type="button" onclick="toggleStoryExpand('${escHTML(s.id)}')">
+          ${isOpen ? 'Hide Story ▴' : 'Read Aloud ▾'}
+        </button>
         <button class="btn btn-sm ${isRead ? 'btn-toggle active' : ''}" type="button" onclick="toggleStoryRead('${escHTML(s.id)}')">
           ${isRead ? '✓ Read' : 'Mark Read'}
         </button>
+        <button class="btn btn-sm ${iStarred ? 'btn-toggle active' : ''}" type="button" onclick="toggleStar('${escHTML(s.id)}')">
+          ${iStarred ? `★ (${stars.length})` : `☆ (${stars.length})`}
+        </button>
+        ${notes.length ? `<span class="mono" style="color:var(--muted);">💬 ${notes.length}</span>` : ''}
       </div>
-      ${wikiImgTag(s.wikiTitle, s.title)}
-      ${s.paragraphs.map(p => `<p>${p}</p>`).join('')}
-      ${relatedPlaces.length ? `
-        <div class="story-links">
-          <span class="mono" style="color:var(--muted);">Related stops:</span>
-          ${relatedPlaces.map(p => `<button type="button" class="link-pill" onclick="openPlaceDetail('${escHTML(p.id)}')">📍 ${escHTML(p.title)}</button>`).join('')}
-        </div>` : ''}
-      ${s.links && s.links.length ? `
-        <div class="story-links">
-          <span class="mono" style="color:var(--muted);">Read more:</span>
-          ${s.links.map(l => `<a class="map-link" href="${l.url}" target="_blank" rel="noopener">${escHTML(l.label)} ↗</a>`).join('')}
-        </div>` : ''}
-      <div class="star-row" style="margin-top:0.65rem;">
-        <button class="btn btn-sm" type="button" onclick="toggleStar('${escHTML(s.id)}')">${iStarred ? '★ Favorite' : '☆ Favorite'} (${stars.length})</button>
-        ${stars.map(name => `<span class="star-chip">${escHTML(name)}</span>`).join('')}
-      </div>
-      <div class="notes-box">
-        ${notes.map(n => `<div class="note-item"><strong>${escHTML(n.person)}:</strong> ${escHTML(n.note)}</div>`).join('')}
-        <form class="note-form" onsubmit="event.preventDefault(); const inp=this.querySelector('input'); addNote('${escHTML(s.id)}', inp.value); inp.value='';">
-          <input type="text" placeholder="Comment as ${escHTML(me)}…" />
-          <button class="btn btn-sm" type="submit">Post</button>
-        </form>
+      <div class="story-body">
+        ${wikiImgTag(s.wikiTitle, s.title)}
+        ${s.paragraphs.map(p => `<p>${p}</p>`).join('')}
+        ${relatedPlaces.length ? `
+          <div class="story-links">
+            <span class="mono" style="color:var(--muted);">Related stops:</span>
+            ${relatedPlaces.map(p => `<button type="button" class="link-pill" onclick="openPlaceDetail('${escHTML(p.id)}')">📍 ${escHTML(p.title)}</button>`).join('')}
+          </div>` : ''}
+        ${s.links && s.links.length ? `
+          <div class="story-links">
+            <span class="mono" style="color:var(--muted);">Read more:</span>
+            ${s.links.map(l => `<a class="map-link" href="${l.url}" target="_blank" rel="noopener">${escHTML(l.label)} ↗</a>`).join('')}
+          </div>` : ''}
+        ${stars.length ? `<div class="star-row" style="margin-top:0.65rem;">${stars.map(name => `<span class="star-chip">★ ${escHTML(name)}</span>`).join('')}</div>` : ''}
+        <div class="notes-box">
+          ${notes.map(n => `<div class="note-item"><strong>${escHTML(n.person)}:</strong> ${escHTML(n.note)}</div>`).join('')}
+          <form class="note-form" onsubmit="event.preventDefault(); const inp=this.querySelector('input'); addNote('${escHTML(s.id)}', inp.value); inp.value='';">
+            <input type="text" placeholder="Comment as ${escHTML(me)}…" />
+            <button class="btn btn-sm" type="submit">Post</button>
+          </form>
+        </div>
       </div>
     </article>
   `;
@@ -2188,14 +2424,42 @@ function renderAllViews() {
   applyWikiImagesToDOM();
 }
 
-// === 12. LEAFLET MAP (ESRI WORLD TOPO + CSS DARK MODE FILTER) ===
-let map, markerLayer, userMarker, accuracyCircle, watchId = null;
+// === 12. LEAFLET MAP (ESRI TOPO + BATTERY-SAFE GPS AUTO-SHUTOFF + DETAILS IN POPUPS) ===
+let map, markerLayer, userMarker, accuracyCircle, watchId = null, gpsAutoOffTimer = null;
+
+function updateGpsBadge(active) {
+  const badge = document.getElementById('gpsActiveBadge');
+  if (!badge) return;
+  badge.textContent = active ? '📍 GPS Active' : '';
+  badge.classList.toggle('visible', active);
+}
+
+function stopMapGps(reasonMsg = '') {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  if (gpsAutoOffTimer !== null) {
+    clearTimeout(gpsAutoOffTimer);
+    gpsAutoOffTimer = null;
+  }
+  const btn = document.getElementById('gpsToggleBtn');
+  if (btn) btn.textContent = '📍 Track My Location';
+  updateGpsBadge(false);
+  if (reasonMsg) showToast(reasonMsg);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && watchId !== null) {
+    stopMapGps();
+  }
+});
 
 function initTripMap() {
   if (map) { setTimeout(() => map.invalidateSize(), 100); return; }
   map = L.map('tripMap').setView([HOME_COORDS.lat, HOME_COORDS.lng], 10);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
-    attribution: 'Tiles © Esri', maxZoom: 18
+    attribution: 'Tiles \x26copy; Esri', maxZoom: 18
   }).addTo(map);
   markerLayer = L.layerGroup().addTo(map);
 
@@ -2214,18 +2478,27 @@ function renderMapMarkers() {
     const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
     L.marker([p.lat, p.lng]).bindPopup(`
       <strong>${escHTML(p.title)}</strong><br/>
-      <span style="font-size:0.8em;">${escHTML(p.category)} · 🏠 ${escHTML(p.dist || '')}</span><br/>
-      <a href="${gmapsUrl}" target="_blank" rel="noopener">Google Maps Directions →</a>
+      <span style="font-size:0.84em;">${escHTML(p.category)} · 🏠 ${escHTML(p.dist || '')}</span><br/>
+      <div style="margin-top:0.45rem; display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-accent" style="min-height:34px; padding:0.25rem 0.55rem;" onclick="openPlaceDetail('${escHTML(p.id)}')">Details →</button>
+        <a href="${gmapsUrl}" target="_blank" rel="noopener">Google Maps →</a>
+      </div>
     `).addTo(markerLayer);
   });
 }
 
 document.querySelectorAll('.layer-toggle').forEach(cb => cb.addEventListener('change', renderMapMarkers));
+
 document.getElementById('gpsToggleBtn').addEventListener('click', () => {
-  const btn = document.getElementById('gpsToggleBtn');
-  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; btn.textContent = '📍 Track My Location'; return; }
-  if (!navigator.geolocation) { alert('Geolocation not supported.'); return; }
-  btn.textContent = '⏹ Stop Tracking';
+  if (watchId !== null) {
+    stopMapGps('Map GPS tracking stopped');
+    return;
+  }
+  if (!navigator.geolocation) { showToast('Geolocation not supported.', 'warn'); return; }
+  document.getElementById('gpsToggleBtn').textContent = '⏹ Stop Tracking';
+  updateGpsBadge(true);
+  gpsAutoOffTimer = setTimeout(() => stopMapGps('GPS auto-paused after 10 min to save battery'), 10 * 60 * 1000);
+
   watchId = navigator.geolocation.watchPosition(pos => {
     const { latitude, longitude, accuracy } = pos.coords;
     userCoords = { lat: latitude, lng: longitude };
@@ -2233,9 +2506,14 @@ document.getElementById('gpsToggleBtn').addEventListener('click', () => {
     if (!userMarker) {
       userMarker = L.circleMarker(latlng, { radius: 8, fillColor: '#2563eb', color: '#fff', weight: 2, fillOpacity: 1 }).addTo(map).bindPopup('You are here');
       accuracyCircle = L.circle(latlng, { radius: accuracy, color: '#2563eb', fillOpacity: 0.12 }).addTo(map);
-    } else { userMarker.setLatLng(latlng); accuracyCircle.setLatLng(latlng).setRadius(accuracy); }
+    } else {
+      userMarker.setLatLng(latlng);
+      accuracyCircle.setLatLng(latlng).setRadius(accuracy);
+    }
     map.panTo(latlng);
-  }, () => { alert('Location permission denied or unavailable.'); btn.textContent = '📍 Track My Location'; watchId = null; }, { enableHighAccuracy: true, maximumAge: 5000 });
+  }, () => {
+    stopMapGps('Location permission denied or unavailable.');
+  }, { enableHighAccuracy: true, maximumAge: 10000 });
 });
 
 document.getElementById('calcRouteBtn').addEventListener('click', () => {
@@ -2248,10 +2526,17 @@ document.getElementById('calcRouteBtn').addEventListener('click', () => {
 });
 
 // === 13. CORE UI WIRING ===
-userSelect.addEventListener('change', () => { localStorage.setItem(STORAGE_KEYS.USER, userSelect.value); renderAllViews(); });
+userSelect.addEventListener('change', () => {
+  try { localStorage.setItem(STORAGE_KEYS.USER, userSelect.value); } catch (_) {}
+  renderAllViews();
+  showToast(`Switched to ${userSelect.value}`);
+});
 document.getElementById('searchInput').addEventListener('input', renderExploreView);
 document.getElementById('categoryFilter').addEventListener('change', renderExploreView);
-document.getElementById('sortFilter').addEventListener('change', e => { if (e.target.value === 'me' && !userCoords) requestUserLocation(); else renderExploreView(); });
+document.getElementById('sortFilter').addEventListener('change', e => {
+  if (e.target.value === 'me' && !userCoords) requestUserLocation();
+  else renderExploreView();
+});
 document.getElementById('storySearchInput').addEventListener('input', renderStoriesView);
 document.getElementById('storyTopicFilter').addEventListener('change', renderStoriesView);
 document.getElementById('refreshSyncBtn').addEventListener('click', () => fetchFamilyData(false));
@@ -2263,7 +2548,7 @@ document.getElementById('themeToggle').textContent = savedTheme === 'dark' ? '�
 document.getElementById('themeToggle').addEventListener('click', () => {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem(STORAGE_KEYS.THEME, next);
+  try { localStorage.setItem(STORAGE_KEYS.THEME, next); } catch (_) {}
   document.getElementById('themeToggle').textContent = next === 'dark' ? '☀ Light' : '☾ Dark';
 });
 
@@ -2290,11 +2575,12 @@ document.getElementById('suggestForm').addEventListener('submit', async e => {
   e.target.reset();
   suggestModal.classList.remove('open');
   renderAllViews();
+  showToast(`Added "${payload.title}" to Explore!`, 'success');
   await postFamilyAction(payload);
   await fetchFamilyData(true);
 });
 
-// === 14. CAR GAMES (INDIVIDUAL + COMBINED SCOREBOARDS & DAILY TRIVIA SHOWDOWN) ===
+// === 14. CAR GAMES (GAMES FIRST + COMPACT TOP-3 PLAIN-ENGLISH SCOREBOARDS + DAILY TRIVIA) ===
 const gameDateInput = document.getElementById('gameDateInput');
 const todayLocal = new Date();
 const defaultDateStr = new Date(todayLocal.getTime() - todayLocal.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -2305,6 +2591,7 @@ if (TRIVIA_DECKS[defaultDateStr]) triviaDaySelect.value = defaultDateStr;
 
 let activeScoreScope = 'all';
 let quizmasterMode = false;
+let showAllPlayers = false;
 
 function getGameDate() { return gameDateInput.value || defaultDateStr; }
 function getGameLog() { if (!Array.isArray(familyState.gameLog)) familyState.gameLog = []; return familyState.gameLog; }
@@ -2320,7 +2607,7 @@ const SCOPE_LABELS = {
   all: 'All Games',
   plates: 'License Plates',
   wildlife: 'Wildlife',
-  alpha: 'Alphabet Race',
+  alpha: 'A–Z Race',
   bingo: 'Road-Trip Bingo',
   trivia: 'Daily Trivia'
 };
@@ -2336,6 +2623,13 @@ document.getElementById('quizmasterToggle').addEventListener('click', () => {
   quizmasterMode = !quizmasterMode;
   document.getElementById('quizmasterToggle').classList.toggle('active', quizmasterMode);
   renderTriviaGame();
+  showToast(quizmasterMode ? 'Quizmaster Mode ON — spoilers hidden' : 'Quizmaster Mode OFF');
+});
+
+document.getElementById('toggleAllScoresBtn').addEventListener('click', () => {
+  showAllPlayers = !showAllPlayers;
+  document.getElementById('toggleAllScoresBtn').textContent = showAllPlayers ? 'Show Top 3 ▴' : 'Show all 9 players ▾';
+  renderLeaderboards();
 });
 
 document.querySelectorAll('#scoreScopeBar button').forEach(btn => {
@@ -2394,26 +2688,54 @@ function tallyByScope(entries, scope) {
 function renderLeaderboards() {
   const date = getGameDate();
   const log = getGameLog();
+  const me = getActiveUser();
   const scopeLabel = SCOPE_LABELS[activeScoreScope] || 'All Games';
+  const todayRowsAll = tallyByScope(log.filter(e => String(e.date).slice(0, 10) === date), 'all');
+  const todayRows = tallyByScope(log.filter(e => String(e.date).slice(0, 10) === date), activeScoreScope);
+  const overallRows = tallyByScope(log, activeScoreScope);
+
+  // Compact top bar so players see today's leader + their own score above the game controls
+  const topToday = todayRowsAll[0];
+  const myToday = todayRowsAll.find(r => r.name === me) || { pts: 0 };
+  const miniBar = document.getElementById('miniLeaderBar');
+  if (miniBar) {
+    const leaderText = topToday && topToday.pts > 0
+      ? `🏆 Today's Leader: <strong>${escHTML(topToday.name)}</strong> (${topToday.pts} pts) · You: <strong>${myToday.pts}</strong>`
+      : `No points logged yet today · You: <strong>${myToday.pts} pts</strong>`;
+    miniBar.innerHTML = `
+      <span>${leaderText}</span>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('scoreboardsAnchor').scrollIntoView({behavior:'smooth'})">Scoreboards ↓</button>
+    `;
+  }
+
   document.getElementById('dailyScoreTitle').textContent = `Today (${date.slice(5)}) · ${scopeLabel}`;
   document.getElementById('overallScoreTitle').textContent = `Trip Overall · ${scopeLabel}`;
 
-  const toHTML = rows => rows.map((r, idx) => {
-    const bd = activeScoreScope === 'all' && r.pts > 0
-      ? `<span class="score-breakdown">P:${r.b.plates} · W:${r.b.wildlife} · A:${r.b.alpha} · B:${r.b.bingo} · T:${r.b.trivia}</span>`
-      : '';
-    return `
-      <div class="leaderboard-row">
-        <div>
-          <span>${idx === 0 && r.pts > 0 ? '🏆 ' : ''}${escHTML(r.name)}</span>
-          ${bd}
-        </div>
-        <span class="mono"><strong>${r.pts}</strong> pt${r.pts === 1 ? '' : 's'}</span>
-      </div>`;
-  }).join('');
+  const toHTML = rows => {
+    const visible = showAllPlayers ? rows : rows.slice(0, 3);
+    return visible.map((r, idx) => {
+      const parts = [];
+      if (r.b.plates) parts.push(`Plates ${r.b.plates}`);
+      if (r.b.wildlife) parts.push(`Wild ${r.b.wildlife}`);
+      if (r.b.alpha) parts.push(`A–Z ${r.b.alpha}`);
+      if (r.b.bingo) parts.push(`Bingo ${r.b.bingo}`);
+      if (r.b.trivia) parts.push(`Trivia ${r.b.trivia}`);
+      const bd = activeScoreScope === 'all' && parts.length
+        ? `<span class="score-breakdown">${parts.join(' · ')}</span>`
+        : '';
+      return `
+        <div class="leaderboard-row">
+          <div>
+            <span>${idx === 0 && r.pts > 0 ? '🏆 ' : ''}${escHTML(r.name)}</span>
+            ${bd}
+          </div>
+          <span class="mono"><strong>${r.pts}</strong> pt${r.pts === 1 ? '' : 's'}</span>
+        </div>`;
+    }).join('');
+  };
 
-  document.getElementById('dailyLeaderboard').innerHTML = toHTML(tallyByScope(log.filter(e => String(e.date).slice(0, 10) === date), activeScoreScope));
-  document.getElementById('overallLeaderboard').innerHTML = toHTML(tallyByScope(log, activeScoreScope));
+  document.getElementById('dailyLeaderboard').innerHTML = toHTML(todayRows);
+  document.getElementById('overallLeaderboard').innerHTML = toHTML(overallRows);
 }
 
 // --- License Plates ---
@@ -2447,9 +2769,10 @@ function handlePlateClick(btn) {
   const date = getGameDate(), me = getActiveUser();
   const claim = getGameLog().find(e => String(e.date).slice(0, 10) === date && e.game === 'plates' && e.item === name);
   if (claim && claim.person !== me) {
-    alert(`${name} was already claimed today by ${claim.person}.`);
+    showToast(`${name} was already claimed today by ${claim.person}.`, 'warn');
     return;
   }
+  showToast(claim ? `Removed ${name}` : `${me} spotted ${name} (+${pts} pt${pts > 1 ? 's' : ''})!`, claim ? '' : 'success');
   logGameEntry('plates', name, pts, '', true);
 }
 
@@ -2483,7 +2806,11 @@ function renderWildlifeGame() {
 
 function claimWildlife(idx) {
   const item = WILDLIFE_ITEMS[idx];
-  if (item) logGameEntry('wildlife', item.name, item.pts, '', true);
+  if (!item) return;
+  const date = getGameDate(), me = getActiveUser();
+  const already = getGameLog().some(e => String(e.date).slice(0, 10) === date && e.game === 'wildlife' && e.item === item.name && e.person === me);
+  showToast(already ? `Removed ${item.name}` : `${me} spotted ${item.name} (+${item.pts} pts)!`, already ? '' : 'success');
+  logGameEntry('wildlife', item.name, item.pts, '', true);
 }
 
 // --- Auto-Resetting Alphabet Race ---
@@ -2510,7 +2837,7 @@ async function claimAlphaLetter(letter) {
   const { activeRound, currentMap } = getAlphaStateForToday();
   const existing = currentMap[letter], me = getActiveUser();
   if (existing && existing.person !== me) {
-    alert(`Letter ${letter} (Round ${activeRound}) was already claimed by ${existing.person}.`);
+    showToast(`Letter ${letter} (Round ${activeRound}) already claimed by ${existing.person}.`, 'warn');
     return;
   }
   const itemKey = activeRound === 1 && existing && existing.item === letter ? letter : `R${activeRound}:${letter}`;
@@ -2522,10 +2849,11 @@ async function claimAlphaLetter(letter) {
     saveLocalCache();
     renderGamesTab();
     renderDiaryTab();
-    alert(`🎉 ${me} cleared Alphabet Round ${activeRound} (+5 bonus pts)! Round ${activeRound + 1} is now open for everyone!`);
+    showToast(`🎉 ${me} cleared A–Z Round ${activeRound} (+5 bonus)! Round ${activeRound + 1} is open!`, 'success');
     await p1;
     await postFamilyAction({ action: 'logGame', date, game: 'alpha_bonus', item: `Round ${activeRound} Cleared`, person: me, points: 5, note: 'Completed A–Z!', toggle: false });
   } else {
+    showToast(existing ? `Removed letter ${letter}` : `${me} claimed ${letter} (+1 pt)`, existing ? '' : 'success');
     await p1;
   }
 }
@@ -2533,7 +2861,7 @@ async function claimAlphaLetter(letter) {
 function renderAlphaGame() {
   const { activeRound, currentMap, completedRounds } = getAlphaStateForToday();
   document.getElementById('alphaRoundBanner').innerHTML = `
-    <strong>Alphabet Race · Round #${activeRound}</strong>
+    <strong>A–Z Race · Round #${activeRound}</strong>
     <span class="mono">${Object.keys(currentMap).length}/26 claimed${completedRounds ? ` · 🏆 ${completedRounds} round${completedRounds > 1 ? 's' : ''} cleared today` : ''}</span>
   `;
   document.getElementById('alphaGrid').innerHTML = ALPHABET.map(letter => {
@@ -2567,7 +2895,7 @@ function getBingoStateForToday() {
 
 function getBingoBoardForRound(round) {
   const picked = seededShuffle(BINGO_POOL, `${getGameDate()}-R${round}-${getActiveUser()}`).slice(0, 24);
-  picked.splice(12, 0, 'Free Space ★');
+  picked.splice(12, 0, 'Free ★');
   return picked;
 }
 
@@ -2589,7 +2917,7 @@ async function completeBingoRound() {
   const { activeRound } = getBingoStateForToday();
   const me = getActiveUser();
   const p = logGameEntry('bingo', `Bingo Round ${activeRound}`, 5, '5 in a row!', false);
-  alert(`🏆 BINGO! +5 pts for ${me}! Starting Round ${activeRound + 1} with a fresh board for everyone!`);
+  showToast(`🏆 BINGO! +5 pts for ${me}! Starting Round ${activeRound + 1}!`, 'success');
   await p;
 }
 
@@ -2656,7 +2984,7 @@ async function submitTriviaAnswer(deckKey, qIdx, optIdx) {
 
     const note = `${isFirstTry ? '1st try' : '2nd try'}${q.isDouble ? ' · Daily Double' : ''}${gotFirstBonus ? ' · ⚡ First-to-Solve!' : ''}`;
     const p = logGameEntry('trivia', q.id, pts, note, false);
-    alert(`✓ Correct! +${pts} pt${pts === 1 ? '' : 's'} for ${me}${gotFirstBonus ? ' (includes +1 ⚡ First-to-Solve bonus!)' : ''}`);
+    showToast(`✓ Correct! +${pts} pt${pts === 1 ? '' : 's'} for ${me}${gotFirstBonus ? ' (+1 ⚡ First!)' : ''}`, 'success');
     await p;
   } else {
     state.wrongOpts.push(chosen);
@@ -2665,11 +2993,11 @@ async function submitTriviaAnswer(deckKey, qIdx, optIdx) {
 
     if (state.wrongOpts.length >= 2) {
       const p = logGameEntry('trivia', q.id, 0, 'Missed (0 pts)', false);
-      alert(`Out of tries! The correct answer was: ${q.answer}`);
+      showToast(`Out of tries — answer: ${q.answer}`, 'warn');
       await p;
     } else {
       renderTriviaGame();
-      alert(`Not quite! ${chosen} is crossed off — 1 try left for ${q.isDouble ? '+2 pts' : '+1 pt'}.`);
+      showToast(`Not quite! 1 try left for ${q.isDouble ? '+2 pts' : '+1 pt'}.`, 'warn');
     }
   }
 }
@@ -2697,7 +3025,7 @@ function renderTriviaGame() {
 
   document.getElementById('triviaModeBanner').innerHTML = `
     <strong>${escHTML(deck.label)}</strong>
-    <span class="mono">${quizmasterMode ? '🎙 Quizmaster Mode ON (spoilers hidden · answers locked)' : `${escHTML(me)}: ${myCompleted}/${deck.questions.length} done · ${myDeckPts} pts in this deck`}</span>
+    <span class="mono">${quizmasterMode ? '🎙 Quizmaster ON (answers locked)' : `${escHTML(me)}: ${myCompleted}/${deck.questions.length} done · ${myDeckPts} pts`}</span>
   `;
 
   document.getElementById('triviaContainer').innerHTML = deck.questions.map((q, qIdx) => {
@@ -2744,7 +3072,7 @@ function renderTriviaGame() {
     const factBox = showResultToMe
       ? `<div class="trivia-fact">
           <strong>Did you know?</strong> ${escHTML(q.fact)}
-          ${q.storyId ? `<div style="margin-top:0.4rem;"><button type="button" class="link-pill" onclick="jumpToStory('${escHTML(q.storyId)}')">📖 Read the full Passenger Story →</button></div>` : ''}
+          ${q.storyId ? `<div style="margin-top:0.45rem;"><button type="button" class="link-pill" onclick="jumpToStory('${escHTML(q.storyId)}')">📖 Read the full Passenger Story →</button></div>` : ''}
         </div>`
       : '';
 
@@ -2792,10 +3120,11 @@ document.getElementById('addCustomPlateBtn').addEventListener('click', () => {
     String(e.item).toLowerCase() === val.toLowerCase()
   );
   if (exists) {
-    alert(`${exists.item} was already claimed today by ${exists.person}.`);
+    showToast(`${exists.item} was already claimed today by ${exists.person}.`, 'warn');
     return;
   }
   inp.value = '';
+  showToast(`${getActiveUser()} logged ${val} (+3 pts)!`, 'success');
   logGameEntry('plates', val, 3, 'International / Other', false);
 });
 
@@ -2815,7 +3144,7 @@ document.querySelectorAll('#gameSubnav button').forEach(btn => {
   });
 });
 
-// === 15. TRIP DIARY (EDITING + ENTRY TYPES + "ADD MY TAKE" REPLIES + DAILY GAME RECAPS + PHOTO ALBUM) ===
+// === 15. GRANDPARENT-PROOF TRIP DIARY (12-HR AM/PM + EDIT MODAL DELETE + SAFARI COPY FALLBACK) ===
 const DEFAULT_ALBUM_URL = ''; // Optional: paste your shared Google Photos album URL here so everyone gets it automatically
 
 function syncAlbumButton() {
@@ -2823,7 +3152,7 @@ function syncAlbumButton() {
   const linkBtn = document.getElementById('albumLinkBtn');
   if (saved) {
     linkBtn.href = saved;
-    linkBtn.style.display = 'inline-block';
+    linkBtn.style.display = 'inline-flex';
   } else {
     linkBtn.style.display = 'none';
   }
@@ -2835,11 +3164,12 @@ document.getElementById('setAlbumBtn').addEventListener('click', () => {
   if (next === null) return;
   const cleaned = next.trim();
   if (cleaned && !safeURL(cleaned)) {
-    alert('Please enter a valid https:// URL.');
+    showToast('Please enter a valid https:// URL.', 'warn');
     return;
   }
   try { localStorage.setItem(STORAGE_KEYS.ALBUM_URL, cleaned); } catch (_) {}
   syncAlbumButton();
+  showToast(cleaned ? 'Photo album link saved!' : 'Photo album link cleared');
 });
 
 const DIARY_TYPE_ICONS = {
@@ -2849,6 +3179,17 @@ const DIARY_TYPE_ICONS = {
   'Meal': '🌮',
   'Highlight': '★'
 };
+
+function formatTime12h(timeStr) {
+  const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return String(timeStr || '').trim();
+  let h = parseInt(m[1], 10);
+  const mins = m[2];
+  if (isNaN(h) || h > 23) return String(timeStr || '').trim();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${mins} ${ampm}`;
+}
 
 function encodeDiaryTitle(type, title) {
   const clean = String(title || '').replace(/^\[[^\]]+\]\s*/, '').trim();
@@ -2883,6 +3224,7 @@ function openDiaryModal(prefill = {}) {
   document.getElementById('diaryLocationInput').value = prefill.location || '';
   document.getElementById('diaryTextInput').value = prefill.entry || '';
   document.getElementById('diaryPhotoInput').value = prefill.photoLink || '';
+  document.getElementById('deleteDiaryModalBtn').style.display = isEdit ? 'inline-flex' : 'none';
   document.getElementById('diaryModal').classList.add('open');
 }
 
@@ -2922,6 +3264,7 @@ async function saveDiaryEntry(entryObj) {
     existing.photoLink = photo;
     saveLocalCache();
     renderAllViews();
+    showToast('Diary entry updated!', 'success');
 
     const res = await postFamilyAction({
       action: 'updateDiary',
@@ -2960,6 +3303,7 @@ async function saveDiaryEntry(entryObj) {
   getDiaryEntries().push(record);
   saveLocalCache();
   renderAllViews();
+  showToast('Saved to Trip Diary!', 'success');
 
   const res = await postFamilyAction({ action: 'addDiary', ...record });
   if (res && res.id && res.id !== record.id) {
@@ -2970,11 +3314,13 @@ async function saveDiaryEntry(entryObj) {
 }
 
 async function deleteDiaryEntry(id) {
-  if (!confirm('Delete this diary entry?')) return;
+  if (!confirm('Delete this diary entry? This cannot be undone.')) return false;
   familyState.diary = getDiaryEntries().filter(d => String(d.id) !== String(id));
   saveLocalCache();
   renderAllViews();
+  showToast('Diary entry deleted');
   await postFamilyAction({ action: 'deleteDiary', id });
+  return true;
 }
 
 function getDailyGameRecapText(dateStr) {
@@ -3031,6 +3377,7 @@ function renderDiaryTab() {
           const icon = DIARY_TYPE_ICONS[type] || '📍';
           const replies = getNotesForPlace(item.id);
           const link = safeURL(item.photoLink);
+          const niceTime = item.time ? formatTime12h(item.time) : '';
 
           return `
             <article class="diary-entry ${type === 'Funny Quote' ? 'type-quote' : ''}">
@@ -3040,14 +3387,11 @@ function renderDiaryTab() {
                     <span class="badge ${type === 'Highlight' || type === 'Funny Quote' ? 'badge-gold' : ''}">${icon} ${escHTML(type)}</span>
                     <strong>${escHTML(cleanTitle)}</strong>
                   </div>
-                  <div class="mono" style="color:var(--muted); margin-top:0.15rem;">
-                    ${item.time ? `${escHTML(item.time)} · ` : ''}${item.location ? `${escHTML(item.location)} · ` : ''}logged by ${escHTML(item.person)}
+                  <div class="mono" style="color:var(--muted); margin-top:0.18rem;">
+                    ${niceTime ? `${escHTML(niceTime)} · ` : ''}${item.location ? `${escHTML(item.location)} · ` : ''}by ${escHTML(item.person)}
                   </div>
                 </div>
-                <div class="diary-actions">
-                  <button type="button" class="diary-icon-btn" onclick="openEditDiaryEntry('${escHTML(item.id)}')" title="Edit entry">✎</button>
-                  <button type="button" class="diary-icon-btn" onclick="deleteDiaryEntry('${escHTML(item.id)}')" title="Delete entry">✕</button>
-                </div>
+                <button type="button" class="btn btn-sm diary-edit-btn" onclick="openEditDiaryEntry('${escHTML(item.id)}')">Edit</button>
               </div>
               <p class="diary-body-text">${type === 'Funny Quote' ? `“${escHTML(item.entry)}”` : escHTML(item.entry)}</p>
               ${link ? `<div style="margin-top:0.45rem;"><a class="map-link" href="${escHTML(link)}" target="_blank" rel="noopener">📷 View Photo in Album →</a></div>` : ''}
@@ -3068,6 +3412,17 @@ const diaryModal = document.getElementById('diaryModal');
 document.getElementById('openDiaryBtn').addEventListener('click', () => openDiaryModal());
 document.getElementById('closeDiaryBtn').addEventListener('click', () => diaryModal.classList.remove('open'));
 diaryModal.addEventListener('click', e => { if (e.target.id === 'diaryModal') diaryModal.classList.remove('open'); });
+
+document.getElementById('deleteDiaryModalBtn').addEventListener('click', async () => {
+  const id = document.getElementById('diaryEditId').value;
+  if (!id) return;
+  const deleted = await deleteDiaryEntry(id);
+  if (deleted) {
+    document.getElementById('diaryForm').reset();
+    document.getElementById('diaryEditId').value = '';
+    diaryModal.classList.remove('open');
+  }
+});
 
 document.getElementById('diaryForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -3108,14 +3463,40 @@ document.getElementById('smartCheckInBtn').addEventListener('click', () => {
   }, () => {
     btn.textContent = '📍 Smart Check-In';
     openDiaryModal();
-  }, { enableHighAccuracy: true, timeout: 8000 });
+  }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 });
 });
 
-document.getElementById('copyDiaryBtn').addEventListener('click', () => {
+function copyTextWithFallback(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.fontSize = '16px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+document.getElementById('copyDiaryBtn').addEventListener('click', async () => {
   const entries = [...getDiaryEntries()].sort((a, b) =>
     `${String(a.date).slice(0, 10)} ${a.time || ''}`.localeCompare(`${String(b.date).slice(0, 10)} ${b.time || ''}`)
   );
-  if (!entries.length) { alert('No diary entries to copy yet.'); return; }
+  if (!entries.length) { showToast('No diary entries to copy yet.', 'warn'); return; }
 
   const lines = ['WEST TEXAS FAMILY TRIP DIARY (Dec 27, 2026 – Jan 1, 2027)', ''];
   const album = safeURL(localStorage.getItem(STORAGE_KEYS.ALBUM_URL) || DEFAULT_ALBUM_URL);
@@ -3132,20 +3513,20 @@ document.getElementById('copyDiaryBtn').addEventListener('click', () => {
       lines.push('');
     }
     const { type, cleanTitle } = parseDiaryTitle(e.title);
-    lines.push(`[${e.time || '--:--'}] (${type}) ${cleanTitle}${e.location ? ` — ${e.location}` : ''} (by ${e.person})`);
+    const niceTime = e.time ? formatTime12h(e.time) : '--:--';
+    lines.push(`[${niceTime}] (${type}) ${cleanTitle}${e.location ? ` — ${e.location}` : ''} (by ${e.person})`);
     lines.push(type === 'Funny Quote' ? `“${e.entry}”` : e.entry);
     if (safeURL(e.photoLink)) lines.push(`Photo: ${e.photoLink}`);
     getNotesForPlace(e.id).forEach(r => lines.push(`  • ${r.person}: ${r.note}`));
     lines.push('');
   });
 
-  navigator.clipboard.writeText(lines.join('\n')).then(
-    () => alert('Trip diary copied to clipboard!'),
-    () => alert('Could not copy automatically—try Print / Save PDF instead.')
-  );
+  const copied = await copyTextWithFallback(lines.join('\n'));
+  showToast(copied ? 'Trip diary copied to clipboard!' : 'Could not copy automatically—use Print / Save PDF.', copied ? 'success' : 'warn');
 });
 
 // === 16. BOOT ===
+initIdentityGate();
 updateQueueBadge();
 syncAlbumButton();
 renderAllViews();
